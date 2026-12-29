@@ -1,9 +1,8 @@
-node_modules
 .next
-out
+node_modules
 .env*
 !.env.example
-playwright-report
-test-results
-coverage
-.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+.local-data
+.vercel

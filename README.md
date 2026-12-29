@@ -1,84 +1,40 @@
 # Sangam Yatra
 
-Gaya Pitru Paksha yatra, simple and fair.
+A bilingual trip planner for Gaya Ji and Bodh Gaya, with a separate, single-owner desk. This is a manual booking pilot. The temple artwork is illustrative. No providers, testimonials, rates, contact numbers or login credentials are seeded.
 
-Sangam Yatra is a Gaya-only directory for pilgrims comparing stays, pandas and local services. V1 keeps listing creation admin-only; visitors can browse by default and must log in to reveal contacts, save listings and send requests.
+## Operating the site
 
-## 1. Prerequisites
+Open **/admin** on the same domain. There is no public registration for owner access. After initial setup, routine changes happen here without editing files, running commands or redeploying.
 
-- Node.js 20.19+ / current Node LTS
-- npm
-- Supabase project
-- GitHub account
-- Vercel account
+- **Requests** shows requests, accepted quotes awaiting confirmation, completed trips, reviews, messages and private financial records. Search by caller, phone, date, status or reference. Totals cover the current page of up to 100 requests. The net figure uses recorded receipts less refunds, provider costs and other expenses.
+- **Assisted booking** creates a plan with the caller's permission. Copy the private link before leaving. Give it only to the verified traveller. It lets them review and accept the quote and exchange messages. Treat it as a password.
+- **Listings** manages stays, Pandas, guides, rides, meals, puja materials and bundles. Start with a draft. Use only authorised HTTPS pictures. Check rates, identity, routes, local facilities and consent before publishing. Specify accessibility, early check-in charges, pickup points, languages and inclusions. Use the equivalent separate price for a package only when you can substantiate the savings. Unpublish services whenever unavailable.
+- **Applications** lets you review potential partners, shortlist or decline them, and begin a draft. Applications are private.
+- **Settings** controls announcements, help number, hours, budget choices, additional terms, new enquiries and partner intake. Leave the number blank to hide calls. Set a new owner password here to invalidate previous sessions. Use a unique, random password saved in a password manager.
 
-## 2. Supabase setup
+Check the desk regularly. Use **Refresh** for new messages and changes. Before confirming, contact each provider independently and reserve capacity. Specify all charges, exclusions, timings, any optional dakshina, cancellation and refund terms in the quote. A traveller can accept only the latest quote. Only the owner can confirm after acceptance. For material changes after acceptance, agree on cancellation and make a fresh request. Complete the trip after fulfilment to enable one review.
 
-1. Create a Supabase project.
-2. Open SQL Editor.
-3. Run supabase/migrations/0001_core.sql, then supabase/migrations/0002_storage.sql.
-4. For development only, run supabase/seed/seed.sql. All records are fake/demo records.
-5. Delete demo data with: delete from public.listings where slug like 'demo-%';
+## One-time hosting setup
 
-## 3. Auth setup
+The planner, local saved plans, bilingual interface, itinerary suggestions and sharing work with no secrets. The API keeps partner listings and online enquiries closed when its database or owner access is missing. A missing phone number displays **Booking help**. No existing customer tables, directory records or users are imported or deleted.
 
-In Supabase Authentication -> Providers, enable Email/password and Google OAuth. Add http://localhost:3000/auth/callback as a local redirect URL. Add the production /auth/callback URL after Vercel deployment.
+1. Deploy as a Next.js project on a Node 22 server with HTTPS. Use the default project root and lockfile.
+2. Review [db/schema.sql](db/schema.sql) and apply it once in the SQL editor of the intended Supabase project. It adds a separate sy_records table with row-level security and service-only grants. Do not reuse an unrelated table with that name.
+3. In your hosting dashboard set NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and SY_ADMIN_PASSWORD. Use a server-only secret key and a unique random initial password of 16–256 characters. Keep credentials out of GitHub, client code and chat. SY_SUPPORT_PHONE is optional and seeds the public number before settings are first saved. Leave SY_TEST_STORE unset.
+4. Redeploy for the initial environment change. Sign in through /admin and rotate the initial password in Settings. The host password remains the signing secret. Once rotated, the database password verifier supersedes the initial password. Changing the host secret invalidates cookies and does not override the new password.
+5. Test on an isolated staging database first. Verify the public planner, applications, customer messages and booking sequence in a separate private window. Confirm owner access, session expiry and a signed-out request. Check privacy notices, retention, backups, cancellation rules, abuse protection, local support coverage and commercial hosting terms before accepting real customers.
 
-## 4. Environment
+Owner cookies are HttpOnly, same-site and expire after eight hours. An updated password invalidates previous sessions. Keep the host and database accounts protected with MFA. The API rate limits are per process. Configure shared login throttling and body size limits at the hosting edge before a public campaign. Only accept trusted proxy headers.
 
-Copy .env.example to .env.local and fill in NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_SITE_URL and REQUIRE_LOGIN_TO_BROWSE=false. Never expose the service-role key to the browser or commit it.
+## Privacy and limitations
 
-## 5. Install and run
+- The browser stores city-specific carts, favourites, preferences, plans and private access keys. Clearing browser data removes access. There is no guest account recovery. Never enter documents, payment credentials or secrets in chat. Only the guest capability and the owner can open the request thread. The verification QR discloses a reference, status and amount only. It is a booking check, not a payment receipt.
+- Google Maps directions open externally when the owner provides an address. Images use the provider URL. Do not use private addresses or unapproved media.
+- Prices are estimates. The planner considers published offers by group size, nights, vehicle capacity and quantities. It leaves unmatched and distance-based items for a quote. Beds and rooms use a minimum of one night. Availability is manual. The app does not allocate rooms or guarantee stock.
+- Payment collection, automated refunds and settlements, provider dispatch, GPS tracking, live alerts, third-party sign-in and automated recommendations beyond the price rules remain outside this pilot. The accounts form records offline amounts only. No transfer happens here.
 
-npm install
-npm run dev
+## Local checks
 
-Open http://localhost:3000.
+Use Node 22, then run `npm ci`, `npm run typecheck`, `npm test` and `npm run build`. Run `npm run dev` for development or `npm start` after building.
 
-Validation: npm run typecheck, npm run lint, npm test, npm run build, npm run test:e2e.
-
-## 6. Make your account admin
-
-Sign up first, then run this in Supabase SQL Editor:
-
-update public.profiles set role = 'admin' where email = 'YOUR_EMAIL@example.com';
-
-The role is checked by the server/UI and database RLS policies.
-
-## 7. Included foundation
-
-- Next.js App Router + TypeScript strict configuration.
-- Tailwind theme tokens and mobile-first UI.
-- Supabase SSR auth utilities for email/password and Google OAuth.
-- Listings plus category detail tables, rooms, panda slots, contacts, images, favourites, requests, reports, settings and lookup tables.
-- RLS on every public table and admin-only write policies.
-- Protected contact reveal with a 30/day/user limit; contact data is excluded from public listing queries.
-- Public home, category browse, listing detail, account and protected admin dashboard.
-- Hindi/English message files, Vitest and Playwright configuration, sitemap and robots routes.
-
-## 8. Product notices
-
-Always show: Prices are declared by owners and can change. Dakshina is customary and is decided with the panda; Sangam Yatra does not set or collect it. Sangam Yatra is a directory and is not a party to any booking.
-
-Pandas cannot be published without consent and a face-photo path. Stays cannot be published without at least 3 images; these rules are guarded in the database.
-
-## 9. Vercel deployment
-
-1. Import the GitHub repository into Vercel.
-2. Add the same environment variables.
-3. Set NEXT_PUBLIC_SITE_URL to the production URL.
-4. Deploy.
-5. Add the production auth callback URL to Supabase and Google OAuth.
-6. Run migrations in the production Supabase project before adding real data.
-
-## 10. Remaining launch checklist
-
-Finish and verify the dedicated admin editor screens, image upload/reorder UI, full filters, Leaflet map view, mela-aware room pricing, profile editing/data deletion, dynamic JSON-LD/sitemap entries, bot protection and real Supabase RLS policy tests before a public launch.
-
-## 11. Next
-
-Full CRUD for every category, complete filters and map view, date-aware pricing, panda slots, richer request fields, profile deletion, CSV import, then future owner logins, payments, reviews and more tirthas.
-
-See ASSUMPTIONS.md for decisions made without asking questions.
-
-<!-- deployment trigger: source is intentionally touched so Vercel receives the current main revision -->
+For local testing only, copy .env.example to .env.local and set SY_TEST_STORE to `fictional-only` with a disposable local owner password. Leave both Supabase variables empty. This uses an ignored, single-process JSON file in .local-data and is disabled on Vercel. Use only fictional data and bind to localhost. The automated tests use a separate temporary directory.

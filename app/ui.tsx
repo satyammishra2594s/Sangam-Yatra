@@ -1,0 +1,362 @@
+'use client'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  X,
+  BedDouble,
+  CarFront,
+  ConciergeBell,
+  MapPinned,
+  ShoppingBasket,
+  PackageOpen,
+  ArrowLeft,
+  Minus,
+  Plus,
+} from 'lucide-react'
+import {
+  preferences,
+  type Plan,
+  type City,
+  today,
+  timeLabel,
+  label,
+  type Category,
+  type Trip,
+  money,
+} from '../lib/model'
+export function Mark() {
+  return (
+    <svg
+      viewBox="0 0 58 52"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M29 34Q13 22 29 4Q45 22 29 34ZM29 34C15 34 9 24 9 12Q17 12 22 18M29 34C43 34 49 24 49 12Q41 12 36 18M2 22Q7 33 20 33M56 22Q51 33 38 33M3 41C20 30 36 51 55 39M3 48C21 38 35 57 55 46" />
+    </svg>
+  )
+}
+export function SymbolIcon({ kind }: { kind: Category | 'package' }) {
+  if (kind === 'panda')
+    return (
+      <svg
+        viewBox="0 0 32 32"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M16 14C8 13 15 6 16 2C19 8 23 12 16 14M2 17H30C28 28 6 28 2 17ZM11 29H21M16 26V29" />
+      </svg>
+    )
+  const Icon = {
+    stay: BedDouble,
+    ride: CarFront,
+    meal: ConciergeBell,
+    guide: MapPinned,
+    kit: ShoppingBasket,
+    package: PackageOpen,
+  }[kind]
+  return <Icon aria-hidden="true" />
+}
+export function Sheet({
+  title,
+  children,
+  onClose,
+  onBack,
+  h = 0,
+}: {
+  title: string
+  children: ReactNode
+  onClose: () => void
+  onBack?: () => void
+  h?: number
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    d?.showModal()
+    document.body.style.overflow = 'hidden'
+    return () => {
+      d?.close()
+      document.body.style.overflow = ''
+    }
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) onClose()
+      }}
+    >
+      <div className="sheet">
+        <header className="sheethead">
+          {onBack && (
+            <button className="round" onClick={onBack} aria-label={h ? 'पीछे' : 'Back'}>
+              <ArrowLeft />
+            </button>
+          )}
+          <h2>{title}</h2>
+          <button className="round" onClick={onClose} aria-label={h ? 'बंद करें' : 'Close'}>
+            <X />
+          </button>
+        </header>
+        <div className="sheetbody">{children}</div>
+      </div>
+    </dialog>
+  )
+}
+export function Step({
+  title,
+  value,
+  onChange,
+  min = 1,
+  max = 30,
+}: {
+  title: string
+  value: number
+  onChange: (v: number) => void
+  min?: number
+  max?: number
+}) {
+  return (
+    <div className="flex step">
+      <b>{title}</b>
+      <div className="flex">
+        <button
+          type="button"
+          disabled={value <= min}
+          aria-label={'− ' + title}
+          onClick={() => onChange(value - 1)}
+          className="round"
+        >
+          <Minus size={17} />
+        </button>
+        <strong>{value}</strong>
+        <button
+          type="button"
+          disabled={value >= max}
+          aria-label={'+ ' + title}
+          className="round"
+          onClick={() => onChange(value + 1)}
+        >
+          <Plus size={17} />
+        </button>
+      </div>
+    </div>
+  )
+}
+export function Dates({
+  p,
+  change,
+  h,
+}: {
+  p: Plan
+  change: (a: Partial<Plan>) => void
+  h: number
+}) {
+  return (
+    <div className="pair">
+      <label>
+        {h ? 'आगमन' : 'Arrival'}
+        <input
+          required
+          type="date"
+          min={today()}
+          max="2099-12-31"
+          value={p.start}
+          onChange={(e) => {
+            const start = e.target.value
+            change({ start, end: p.end >= start ? p.end : start })
+          }}
+        />
+      </label>
+      <label>
+        {h ? 'वापसी' : 'Departure'}
+        <input
+          required
+          type="date"
+          min={p.start || today()}
+          max="2099-12-31"
+          value={p.end}
+          onChange={(e) => change({ end: e.target.value })}
+        />
+      </label>
+    </div>
+  )
+}
+export function People({
+  p,
+  change,
+  h,
+}: {
+  p: Plan
+  change: (a: Partial<Plan>) => void
+  h: number
+}) {
+  return (
+    <>
+      <Step
+        title={h ? 'वयस्क' : 'Adults'}
+        value={p.adults}
+        onChange={(adults) => change({ adults })}
+        max={50}
+      />
+      <Step
+        title={h ? 'बच्चे' : 'Children'}
+        value={p.children}
+        min={0}
+        max={40}
+        onChange={(children) => change({ children })}
+      />
+    </>
+  )
+}
+export function Budget({
+  p,
+  change,
+  h,
+  budgets = preferences.budgets,
+}: {
+  budgets?: number[]
+  p: Plan
+  change: (a: Partial<Plan>) => void
+  h: number
+}) {
+  return (
+    <>
+      <label>
+        {h ? 'कुल बजट (₹)' : 'Total budget (₹)'}
+        <input
+          type="number"
+          min="0"
+          max="10000000"
+          placeholder={h ? 'कोई सीमा नहीं' : 'Flexible'}
+          value={p.budget || ''}
+          onChange={(e) =>
+            change({ budget: Math.min(1e7, Math.max(0, Math.floor(Number(e.target.value)))) })
+          }
+        />
+      </label>
+      <div className="chips">
+        {[...budgets, 0].map((v) => (
+          <button
+            type="button"
+            className={v === p.budget ? 'chip picked' : 'chip'}
+            key={v}
+            onClick={() => change({ budget: v })}
+          >
+            {v ? money(v) : h ? 'कोई सीमा नहीं' : 'Flexible'}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}
+export function TripSummary({ p, h }: { p: Plan; h: number }) {
+  return (
+    <div className="summary">
+      <b>{label[p.city][h]}</b> · {timeLabel(p, h)} · {p.adults + p.children}{' '}
+      {h ? 'यात्री' : 'guests'}
+      {p.budget ? ' · ' + money(p.budget) : ''}
+      <div>
+        {p.items
+          .map((it) => (it.name || label[it.category][h]) + (it.qty > 1 ? ' × ' + it.qty : ''))
+          .join(' · ')}
+      </div>
+    </div>
+  )
+}
+export function Thread({
+  trip,
+  h,
+  send,
+  admin = false,
+}: {
+  trip: Trip
+  h: number
+  send: (text: string) => Promise<boolean>
+  admin?: boolean
+}) {
+  const [draft, setDraft] = useState('')
+  const [busy, setBusy] = useState(false)
+  return (
+    <>
+      <div className="thread">
+        {trip.notes.map((m, i) => (
+          <div className={(m.author === 'owner') === admin ? 'bubble mine' : 'bubble'} key={i}>
+            <small>
+              {m.author === 'owner' ? 'Sangam Yatra' : h ? 'यात्री' : 'Traveller'} ·{' '}
+              {new Date(m.at).toLocaleString(h ? 'hi-IN' : 'en-IN', {
+                dateStyle: 'short',
+                timeStyle: 'short',
+              })}
+            </small>
+            <p>{m.text}</p>
+          </div>
+        ))}
+      </div>
+      <form
+        className="stack"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          if (!draft.trim() || busy) return
+          setBusy(true)
+          try {
+            if (await send(draft)) setDraft('')
+          } finally {
+            setBusy(false)
+          }
+        }}
+      >
+        <label>
+          {admin ? 'Reply' : h ? 'संदेश भेजें' : 'Message support'}
+          <textarea
+            maxLength={1400}
+            required
+            rows={2}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+        </label>
+        <button className="secondary" disabled={busy}>
+          {h ? 'भेजें' : 'Send message'}
+        </button>
+      </form>
+    </>
+  )
+}
+export function CityButtons({
+  city,
+  h,
+  select,
+}: {
+  city: City
+  h: number
+  select: (c: City) => void
+}) {
+  return (
+    <div className="pair">
+      {(['gaya', 'bodh'] as City[]).map((c) => (
+        <button
+          className={'tile ' + (c === city ? 'picked' : '')}
+          aria-pressed={c === city}
+          key={c}
+          onClick={() => select(c)}
+        >
+          <span className={'photo ' + c} />
+          <b>{label[c][h]}</b>
+        </button>
+      ))}
+    </div>
+  )
+}

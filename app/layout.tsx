@@ -1,25 +1,23 @@
-import './globals.css';
-import {Header} from '@/components/header';
-import {Footer} from '@/components/footer';
-
-export const metadata = {
-  title: 'Sangam Yatra — Gaya Pitru Paksha yatra, simple and fair.',
+import '@fontsource-variable/dm-sans'
+import '@fontsource-variable/playfair-display'
+import '@fontsource-variable/noto-sans-devanagari'
+import './style.css'
+import type { Metadata, Viewport } from 'next'
+export const metadata: Metadata = {
+  title: 'Sangam Yatra | Gaya Ji & Bodh Gaya',
   description:
-    'A transparent directory for stays, pandas and local services in Gaya, Bihar.',
-};
-
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+    'Plan a pilgrimage to Gaya Ji or Bodh Gaya. Compare stays, rides, meals, local guides and Pind Daan arrangements in one place.',
+}
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#081931',
+}
+export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="hi">
-      <body>
-        <Header />
-        <main>{children}</main>
-        <Footer />
-      </body>
+    <html lang="en">
+      <body>{children}</body>
     </html>
-  );
+  )
 }

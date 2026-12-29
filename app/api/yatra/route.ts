@@ -1,0 +1,350 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { adminUser, login, hasOwner, rotate } from '../../../lib/access'
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
+import { z } from 'zod'
+import {
+  preferences,
+  allowed,
+  categories,
+  services,
+  today,
+  type AdminTrip,
+} from '../../../lib/model'
+import {
+  ApiError,
+  catalog,
+  configId,
+  ready,
+  rows,
+  type Row,
+  type RecordTrip,
+  type Application,
+  type Catalog,
+} from '../../../lib/store'
+
+export const runtime = 'nodejs'
+const hash = (s: string) => createHash('sha256').update(s).digest('hex')
+const equal = (a: string, b: string) => timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b)))
+const number = z.number().int().min(0).max(10000000)
+const name = z.string().trim().min(2).max(90)
+const phone = z.string().regex(/^\+?[1-9][0-9]{7,14}$/)
+const text = z.string().trim().min(1).max(1400)
+const city = z.enum(['gaya', 'bodh'])
+const category = z.enum([...categories, 'package'])
+const offer = z.object({
+  id: z.uuid(),
+  city,
+  category,
+  name,
+  info: text,
+  price: number.min(1),
+  capacity: z.number().int().min(1).max(100),
+  unit: z.enum(['unit', 'night', 'person', 'vehicle', 'bed', 'km']),
+  image: z.union([z.literal(''), z.string().max(750).url().startsWith('https://')]),
+  location: z.string().trim().max(220),
+  active: z.boolean(),
+  parts: z.array(z.enum(categories)).max(6),
+  individual: number,
+})
+const plan = z.object({
+  city,
+  start: z.iso.date(),
+  end: z.iso.date(),
+  adults: z.number().int().min(1).max(50),
+  children: z.number().int().min(0).max(40),
+  budget: number,
+  items: z
+    .array(
+      z.object({
+        category,
+        id: z.union([z.uuid(), z.literal('')]),
+        name: z.string().max(90),
+        qty: z.number().int().min(1).max(30),
+      }),
+    )
+    .min(1)
+    .max(25),
+})
+const limits = new Map<string, { count: number; time: number }>()
+function rate(r: NextRequest, group: string, max: number) {
+  const address =
+    r.headers.get('x-vercel-forwarded-for') ||
+    r.headers.get('x-real-ip') ||
+    r.headers.get('x-forwarded-for') ||
+    'local'
+  const k = group + hash(address)
+  const now = Date.now()
+  if (limits.size > 5000) for (const [key, x] of limits) if (x.time < now) limits.delete(key)
+  let item = limits.get(k)
+  if (!item || item.time < now) {
+    item = { time: now + 60000, count: 0 }
+    limits.set(k, item)
+  }
+  if (++item.count > max) throw new ApiError(429)
+}
+function publicTrip(r: Row<RecordTrip>, admin = false) {
+  const {
+    tokenHash,
+    providerCost,
+    received,
+    expenses,
+    refund,
+    guest,
+    traveller,
+    contact,
+    ...data
+  } = r.payload
+  return {
+    id: r.id,
+    version: r.revision,
+    ...data,
+    ...(admin ? { providerCost, expenses, received, refund, guest, traveller, contact } : {}),
+  }
+}
+function fail(code: number): never {
+  throw new ApiError(code)
+}
+function response(data: unknown, status = 200) {
+  return NextResponse.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } })
+}
+export async function POST(req: NextRequest) {
+  try {
+    if (!req.headers.get('content-type')?.startsWith('application/json')) fail(415)
+    const origin = req.headers.get('origin')
+    if (origin && new URL(origin).host !== req.headers.get('host')) fail(403)
+    if (Number(req.headers.get('content-length')) > 350000) fail(413)
+    const raw = await req.text()
+    if (raw.length > 350000) fail(413)
+    const data = z.record(z.string(), z.unknown()).parse(JSON.parse(raw))
+    const op = z.string().parse(data.action)
+
+    if (op === 'login' || op === 'logout') {
+      rate(req, 'owner', 6)
+      const cookie = op === 'login' ? await login(z.string().max(256).parse(data.password)) : ''
+      const res = response({ ok: true })
+      res.cookies.set('sy_owner', cookie, {
+        httpOnly: true,
+        secure: req.nextUrl.protocol === 'https:' || !!process.env.VERCEL,
+        sameSite: 'strict',
+        path: '/api/yatra',
+        maxAge: op === 'logout' ? 0 : 28800,
+      })
+      return res
+    }
+    if (op === 'config') {
+      const offline = {
+        ...preferences,
+        phone: process.env.SY_SUPPORT_PHONE || '',
+        connected: false,
+        paused: false,
+        offers: [],
+      }
+      if (!ready() || !hasOwner()) return response(offline)
+      try {
+        const c = await catalog()
+        const { revision, offers, ...settings } = c
+        return response({ ...settings, connected: true, offers: offers.filter((o) => o.active) })
+      } catch {
+        return response(offline)
+      }
+    }
+    const admin = await adminUser(req)
+    if (op === 'status') return response({ admin, configured: ready() && hasOwner() })
+    if (!hasOwner() || !ready()) fail(503)
+    if (
+      ['dashboard', 'updateCatalog', 'manage', 'costs', 'reviewApplication', 'rotate'].includes(
+        op,
+      ) &&
+      !admin
+    )
+      fail(401)
+    if (op === 'rotate') {
+      rate(req, 'owner', 6)
+      await rotate(
+        z.string().max(256).parse(data.current),
+        z.string().min(16).max(256).parse(data.replacement),
+      )
+      return response({ ok: true })
+    }
+    if (op === 'reviewApplication') {
+      const id = z.uuid().parse(data.id)
+      const [r] = await rows<Application>('application', id)
+      if (!r) fail(404)
+      const decision = z.enum(['pending', 'shortlisted', 'declined']).parse(data.decision)
+      await rows<Application>(
+        'application',
+        id,
+        { ...r.payload, decision },
+        number.min(1).parse(data.version),
+      )
+      return response({ ok: true })
+    }
+    if (op === 'dashboard') {
+      const offset = z
+        .number()
+        .int()
+        .min(0)
+        .max(999999)
+        .parse(data.offset ?? 0)
+      const [config, trips, apps] = await Promise.all([
+        catalog(),
+        rows<RecordTrip>('trip', '', undefined, 0, offset),
+        rows<Application>('application', '', undefined, 0, offset),
+      ])
+      return response({
+        config,
+        trips: trips.map((r) => publicTrip(r, true)),
+        apps: apps.map((a) => ({ ...a.payload, id: a.id, version: a.revision })),
+      })
+    }
+    if (op === 'updateCatalog') {
+      const entry = z
+        .object({
+          notice: z.string().max(240),
+          noticeHi: z.string().max(240),
+          hours: z.string().max(120),
+          terms: z.string().max(1400),
+          termsHi: z.string().max(1400),
+          applications: z.boolean(),
+          budgets: z.array(number.min(1)).min(1).max(5),
+          revision: number,
+          paused: z.boolean(),
+          phone: z.union([phone, z.literal('')]),
+          offers: z.array(offer).max(120),
+        })
+        .parse(data.config)
+      const { revision, ...rest } = entry
+      if (new Set(rest.offers.map((i) => i.id)).size !== rest.offers.length) fail(400)
+      for (const o of rest.offers) {
+        if (o.category === 'package') {
+          if (
+            new Set(o.parts).size < 2 ||
+            o.parts.some((k) => !services(o.city).includes(k)) ||
+            o.unit !== 'unit' ||
+            (o.individual && o.individual < o.price)
+          )
+            fail(400)
+        } else if (!services(o.city).includes(o.category)) fail(400)
+      }
+      await rows<Catalog>('catalog', configId, rest, revision)
+      return response({ ok: true })
+    }
+    if (op === 'apply') {
+      rate(req, 'apply', 4)
+      if (!(await catalog()).applications) fail(409)
+      const details = z.object({ name, contact: phone, city, details: text }).parse(data)
+      await rows<Application>('application', randomUUID(), {
+        ...details,
+        at: new Date().toISOString(),
+      })
+      return response({ ok: true })
+    }
+    if (op === 'submit') {
+      if (!admin) rate(req, 'new', 6)
+      const requested = plan.parse(data.plan)
+      if (requested.start < today() || requested.end < requested.start) fail(400)
+      const c = await catalog()
+      if (c.paused && !(admin && data.owner === true)) fail(409)
+      for (const it of requested.items) {
+        if (!it.id) {
+          if (it.category === 'package' || !services(requested.city).includes(it.category))
+            fail(400)
+          it.name = ''
+        } else {
+          const o = c.offers.find(
+            (o) =>
+              o.active && o.id === it.id && it.category === o.category && o.city === requested.city,
+          )
+          if (!o) fail(409)
+          it.name = o.name
+        }
+      }
+      const details = z
+        .object({
+          guest: name,
+          traveller: z.string().trim().max(90),
+          contact: phone,
+          message: z.string().trim().max(900),
+        })
+        .parse(data)
+      const { message, ...customer } = details
+      const id = randomUUID(),
+        key = randomBytes(32).toString('hex'),
+        at = new Date().toISOString()
+      const [result] = await rows<RecordTrip>('trip', id, {
+        ...customer,
+        tokenHash: hash(key),
+        at,
+        status: 'requested',
+        amount: 0,
+        received: 0,
+        providerCost: 0,
+        expenses: 0,
+        refund: 0,
+        notes: message
+          ? [{ text: message, author: admin && data.owner === true ? 'owner' : 'guest', at }]
+          : [],
+        ref: 'SY-' + id.split('-')[0].toUpperCase(),
+        plan: requested,
+        terms: '',
+      })
+      return response({ trip: publicTrip(result), key })
+    }
+    rate(req, 'read', 150)
+    const id = z.uuid().parse(data.id)
+    const [row] = await rows<RecordTrip>('trip', id)
+    if (!row) fail(404)
+    const t = row.payload
+    if (op === 'verify') return response({ ref: t.ref, status: t.status, amount: t.amount })
+    const asOwner = admin && data.owner === true
+    if (!asOwner && !(typeof data.key === 'string' && equal(t.tokenHash, hash(data.key)))) fail(404)
+    if (op === 'read') return response(publicTrip(row, asOwner))
+    if (number.parse(data.version) !== row.revision) fail(409)
+    const at = new Date().toISOString()
+    if (op === 'message') {
+      if (!asOwner) rate(req, 'messages', 15)
+      if (t.notes.length >= 150) fail(409)
+      t.notes.push({ text: text.parse(data.text), author: asOwner ? 'owner' : 'guest', at })
+    } else if (op === 'manage' && asOwner) {
+      const next = z.enum(['quoted', 'confirmed', 'completed', 'cancelled']).parse(data.next)
+      if (!allowed(t.status, next)) fail(409)
+      if (next === 'quoted' && t.status === 'quoted') {
+        if (t.notes.length >= 150) fail(409)
+        t.notes.push({
+          author: 'owner',
+          at,
+          text: 'Previous quote replaced / पिछला प्रस्ताव बदला गया · ₹' + t.amount + '\n' + t.terms,
+        })
+      }
+      if (next === 'quoted') {
+        t.amount = number.min(1).parse(data.amount)
+        t.terms = text.parse(data.terms)
+      }
+      t.status = next
+    } else if (op === 'costs' && asOwner) {
+      const stats = z
+        .object({ received: number, providerCost: number, expenses: number, refund: number })
+        .parse(data)
+      if (stats.refund > stats.received || stats.received > t.amount) fail(400)
+      Object.assign(t, stats)
+    } else if (op === 'accept' && !asOwner && t.status === 'quoted') {
+      t.status = 'accepted'
+    } else if (op === 'withdraw' && (t.status === 'requested' || t.status === 'quoted'))
+      t.status = 'cancelled'
+    else if (op === 'review' && t.status === 'completed' && !t.rating && !asOwner) {
+      t.rating = z.number().int().min(1).max(5).parse(data.rating)
+      t.review = text.parse(data.review)
+    } else fail(409)
+    const [updated] = await rows<RecordTrip>('trip', id, t, row.revision)
+    return response(publicTrip(updated, asOwner))
+  } catch (err) {
+    return response(
+      { ok: false },
+      err instanceof ApiError
+        ? err.status
+        : err instanceof z.ZodError || err instanceof SyntaxError
+          ? 400
+          : 503,
+    )
+  }
+}
