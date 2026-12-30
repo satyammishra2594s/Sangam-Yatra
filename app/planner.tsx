@@ -277,12 +277,10 @@ export function PlanDeck({
           <>
             <p className="soft">{hints[kind]}</p>
             <div className="deckNav">
-              {step > 0 && (
-                <button className="text" onClick={() => move(step - 1)}>
-                  <ArrowLeft size={16} />
-                  {t('Previous', 'पिछला')}
-                </button>
-              )}
+              <button className="text" onClick={() => move(step - 1)}>
+                <ArrowLeft size={16} />
+                {step === 0 ? t('Change services', 'सेवाएँ बदलें') : t('Previous', 'पिछला')}
+              </button>
               <button className="chip" onClick={() => keep()}>
                 {picked.length ? t('Remove & skip', 'हटाएँ और छोड़ें') : t('Skip for now', 'अभी छोड़ें')}
                 <ArrowRight size={16} />
@@ -363,7 +361,8 @@ export function PlanDeck({
               {(['kit', 'guide'] as const).map(
                 (c) =>
                   !steps.includes(c) &&
-                  !(c === 'kit' && p.city === 'bodh') && (
+                  !(c === 'kit' && !steps.includes('panda')) &&
+                  !(c === 'guide' && steps.length === 1 && steps[0] === 'ride') && (
                     <button className="chip" key={c} onClick={() => addStep(c)}>
                       + {label[c][h]}
                     </button>

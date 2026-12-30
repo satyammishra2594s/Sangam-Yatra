@@ -1,5 +1,8 @@
 'use client'
+import { MealGuide } from './meal-guide'
 import { ServiceBuilder } from './services'
+import { ChooseVisit, PurposeChecks } from './visit'
+import { homeServices, planForCards, visitFor, type Visit } from '../lib/visit'
 import { PlanDeck } from './planner'
 import { describe, group } from '../lib/travel'
 import { usePathname } from 'next/navigation'
@@ -40,7 +43,6 @@ import {
   type Saved,
   initial,
   empty,
-  mainCategories,
   services,
   label,
   desc,
@@ -136,17 +138,25 @@ export default function Home() {
     [busy, lock] = useState(false),
     [message, error] = useState(''),
     [copy, showCopy] = useState(''),
-    [selected, select] = useState<Category[]>([]),
+    [visits, setVisits] = useState<Partial<Record<City, Visit>>>({}),
+    [selection, setSelection] = useState<Visit>({ reasons: [], cards: [] }),
     [draft, edit] = useState(initial)
-  const [step, flip] = useState(0)
+  const [step, flip] = useState(-1)
   const [rideOrder, setRideOrder] = useState<Plan>()
-  const plannerSteps: Category[] = selected.length
-    ? selected
-    : draft.city === 'gaya'
-      ? ['stay', 'panda', 'ride', 'meal']
-      : ['stay', 'ride', 'meal']
+  const plannerSteps = selection.cards
   const alertTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { city, mode, h, trips, favourites } = s
+  const visit = visits[city] || visitFor(city, [])
+  function remember(v: Visit) {
+    setVisits((old) => ({ ...old, [city]: v }))
+  }
+  function fromCart(plan: Plan) {
+    return visitFor(
+      plan.city,
+      [],
+      plan.items.flatMap((i) => (i.category === 'package' ? [] : [i.category])),
+    )
+  }
   const p = stayDatesOnly(s.plans[city], config.offers),
     count = p.adults + p.children,
     offers = config.offers,
@@ -203,6 +213,8 @@ export default function Home() {
         ...(customPlan ? { plans: { ...prev.plans, [city]: customPlan } } : {}),
       }),
     )
+    if (hash === 'planner')
+      sessionStorage.setItem('sy-visit-preview', JSON.stringify({ city, selection, step }))
     if (ride) sessionStorage.setItem('sy-preview-ride', JSON.stringify(ride))
     location.assign('/demo#' + hash)
   }
@@ -295,7 +307,29 @@ export default function Home() {
   }, [s, loaded])
   useEffect(() => {
     if (loaded && location.hash === '#planner' && stack.at(-1) === 'planner') {
-      edit(stayDatesOnly(s.plans[s.city], config.offers))
+      const plan = stayDatesOnly(s.plans[s.city], config.offers)
+      edit(plan)
+      setSelection(fromCart(plan))
+      if (demo) {
+        try {
+          const raw = sessionStorage.getItem('sy-visit-preview')
+          sessionStorage.removeItem('sy-visit-preview')
+          if (!raw) return
+          const prev = JSON.parse(raw)
+          if (
+            prev?.city !== city ||
+            !Array.isArray(prev.selection?.cards) ||
+            !Array.isArray(prev.selection?.reasons)
+          )
+            return
+          const v = visitFor(city, prev.selection.reasons, prev.selection.cards)
+          setSelection(v)
+          remember(v)
+          if (v.cards.length) flip(v.cards.indexOf(prev.selection.cards[prev.step]))
+        } catch {
+          /* The planner still works when session storage is unavailable. */
+        }
+      }
     }
   }, [loaded])
   const latestStack = useRef(stack)
@@ -307,8 +341,8 @@ export default function Home() {
     const pop = () => {
       if (!latestStack.current.length) return
       pushedPanel.current = false
-      if (latestStack.current.at(-1) === 'planner' && stepRef.current > 0) {
-        flip((i) => Math.max(0, i - 1))
+      if (latestStack.current.at(-1) === 'planner' && stepRef.current >= 0) {
+        flip((i) => Math.max(-1, i - 1))
         nav((old) => [...old])
       } else nav((old) => old.slice(0, -1))
       error('')
@@ -363,15 +397,15 @@ export default function Home() {
       const plan = stayDatesOnly(s.plans[target], offers)
       edit(plan)
       if (next === 'planner') {
-        flip(0)
-        select([])
+        flip(-1)
+        setSelection(visits[target] ?? fromCart(plan))
       }
     }
     if (next === 'local') setRideOrder(undefined)
     nav((old) => (!next ? [] : root ? [next] : old.at(-1) === next ? old : [...old, next]))
   }
   function back() {
-    if (panel === 'planner' && step > 0) {
+    if (panel === 'planner' && step >= 0) {
       flip(step - 1)
       return
     }
@@ -803,38 +837,41 @@ export default function Home() {
           </div>
         </section>
         {announcement && <p className="announcement glass">{announcement}</p>}
-        <section className="planner glass">
-          <button className="field" onClick={() => go('local')}>
-            <SymbolIcon kind="ride" />
-            <span>
-              <small>{titles.local}</small>
-              <strong>{t('Auto & Toto', 'ऑटो और टोटो')}</strong>
-            </span>
-          </button>
-          <button className="field" onClick={() => go('people')}>
-            <UsersRound />
-            <span>
-              <small>{titles.people}</small>
-              <strong>{guestText}</strong>
-            </span>
-          </button>
-          <button className="field amount" onClick={() => go('budget')}>
-            <Wallet />
-            <span>
-              <small>{titles.budget}</small>
-              <strong>
-                {p.budget ? '≈ ' + money(p.budget) : t('Choose ₹', 'बजट चुनें')}{' '}
-                <ChevronDown size={18} />
-              </strong>
-            </span>
-          </button>
-          <button className="primary planButton" onClick={() => go('planner')}>
-            {titles.planner} <ArrowRight />
-          </button>
+        <section className="plannerChoices glass">
+          <PurposeChecks city={city} h={h} value={visit} change={remember} />
+          <div className="planner">
+            <button className="field" onClick={() => go('local')}>
+              <SymbolIcon kind="ride" />
+              <span>
+                <small>{titles.local}</small>
+                <strong>{t('Auto & Toto', 'ऑटो और टोटो')}</strong>
+              </span>
+            </button>
+            <button className="field" onClick={() => go('people')}>
+              <UsersRound />
+              <span>
+                <small>{titles.people}</small>
+                <strong>{guestText}</strong>
+              </span>
+            </button>
+            <button className="field amount" onClick={() => go('budget')}>
+              <Wallet />
+              <span>
+                <small>{titles.budget}</small>
+                <strong>
+                  {p.budget ? '≈ ' + money(p.budget) : t('Choose ₹', 'बजट चुनें')}{' '}
+                  <ChevronDown size={18} />
+                </strong>
+              </span>
+            </button>
+            <button className="primary planButton" onClick={() => go('planner')}>
+              {titles.planner} <ArrowRight />
+            </button>
+          </div>
         </section>
         <div className="homeBottom">
           <div className="services">
-            {mainCategories(city).map((c) => (
+            {homeServices(city, visit).map((c) => (
               <button key={c} className="service" onMouseMove={tilt} onClick={() => browse(c)}>
                 <span className="glass">
                   <SymbolIcon kind={c} />
@@ -897,11 +934,11 @@ export default function Home() {
                 <Menu size={15} />
                 {t('Services', 'सेवाएँ')}
               </button>
-              <button onClick={() => (panel === 'planner' ? flip(0) : go('planner', true))}>
+              <button onClick={() => (panel === 'planner' ? flip(-1) : go('planner', true))}>
                 <CalendarDays size={15} />
                 {t('Plan', 'योजना')}
               </button>
-              {panel === 'planner' ? (
+              {panel === 'planner' && step >= 0 ? (
                 <button onClick={() => flip(plannerSteps.length)}>
                   <ShoppingBag size={15} /> {t('Review', 'जाँचें')} ({draft.items.length})
                 </button>
@@ -1028,7 +1065,20 @@ export default function Home() {
               {row(t('Track a booked ride', 'अपनी सवारी देखें'), () => go('trips'), <MapPin />)}
             </>
           )}
-          {panel === 'planner' && (
+          {panel === 'planner' && step === -1 && (
+            <ChooseVisit
+              p={draft}
+              h={h}
+              value={selection}
+              change={setSelection}
+              begin={() => {
+                remember(selection)
+                edit(planForCards(draft, selection.cards, offers))
+                flip(0)
+              }}
+            />
+          )}
+          {panel === 'planner' && step >= 0 && (
             <PlanDeck
               p={draft}
               h={h}
@@ -1040,7 +1090,9 @@ export default function Home() {
               budgets={config.budgets}
               steps={plannerSteps}
               addStep={(category) => {
-                select([...plannerSteps, category])
+                const next = { ...selection, cards: [...plannerSteps, category] }
+                setSelection(next)
+                remember(next)
                 flip(plannerSteps.length)
               }}
               preview={() =>
@@ -1286,7 +1338,8 @@ export default function Home() {
                     className="secondary"
                     onClick={() => {
                       go('planner')
-                      select(o.parts)
+                      setSelection(visitFor(city, [], o.parts))
+                      flip(0)
                     }}
                   >
                     {t('Customise', 'बदलें')}
@@ -1531,6 +1584,7 @@ export default function Home() {
           {(panel === 'contact' || rideOnly) && (
             <form className="stack" onSubmit={form}>
               <TripSummary p={checkout} h={h} />
+              <MealGuide p={checkout} h={h} offers={offers} demo={demo} />
               {rideOnly && (
                 <div className="flex">
                   <b>

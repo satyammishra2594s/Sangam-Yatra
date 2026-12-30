@@ -122,6 +122,7 @@ export const initial: Plan = {
 export type Stage = 'requested' | 'quoted' | 'accepted' | 'confirmed' | 'cancelled' | 'completed'
 export type Note = { author: 'owner' | 'guest'; text: string; at: string }
 export type Trip = {
+  meals?: import('./meals').MealStop[]
   transport?: boolean
   demoReceipt?: { method: string; reference: string; at: string }
   id: string

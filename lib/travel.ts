@@ -15,6 +15,8 @@ export type Choice = {
   route?: Route
 }
 export type Venue = {
+  entrance?: string
+  mealPhone?: string
   extraOnly?: boolean
   restaurant?: string
   hotelId?: string

@@ -1,4 +1,5 @@
 'use client'
+import { MealGuide } from './meal-guide'
 import { useEffect, useState, useRef } from 'react'
 import { DemoCheckout, Receipt } from './payment'
 import { DemoMatch } from './matching'
@@ -23,6 +24,7 @@ export function Booking({
     [qr, code] = useState(''),
     [busy, working] = useState(false)
   const head = useRef<HTMLDivElement>(null)
+  const help = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (demo) head.current?.closest('dialog')?.scrollTo(0, 0)
   }, [demo, trip?.status])
@@ -69,6 +71,16 @@ export function Booking({
           ) : (
             <h3>{label[trip.status][h]}</h3>
           )}
+          <MealGuide
+            p={trip.plan}
+            h={h}
+            trip={trip}
+            demo={demo}
+            ask={() => {
+              help.current?.scrollIntoView({ block: 'center' })
+              help.current?.querySelector('textarea')?.focus({ preventScroll: true })
+            }}
+          />
           <TripSummary p={trip.plan} h={h} />
           {trip.status === 'confirmed' && orderFood && (
             <button className="secondary noPrint" onClick={orderFood}>
@@ -194,7 +206,7 @@ export function Booking({
               {'★'.repeat(trip.rating)} {trip.review}
             </p>
           )}
-          <div className="noPrint stack">
+          <div ref={help} className="noPrint stack">
             <Thread trip={trip} h={h} send={(text) => act('message', { text })} />
           </div>
         </>

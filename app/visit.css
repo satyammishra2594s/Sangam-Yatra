@@ -1,0 +1,206 @@
+.visitChecks,
+.chooseServices {
+  margin: 0;
+  border: none;
+  padding: 0;
+  min-width: 0;
+}
+.visitChecks legend,
+.chooseServices legend {
+  padding: 0;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+.visitChecks > p,
+.chooseServices > small {
+  color: var(--soft);
+  font-size: 13px;
+  display: block;
+  margin: 2px 0 10px;
+}
+.visitChecks > div,
+.chooseServices > div {
+  display: grid;
+  gap: 8px;
+}
+.visitChecks > div {
+  grid-template-columns: 1fr;
+}
+.chooseServices > div {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.visitChecks .pickVisit,
+.chooseServices .pickVisit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 11px 12px;
+  cursor: pointer;
+  flex-direction: row;
+  min-height: 46px;
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 680;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.visitChecks .pickVisit small {
+  font-weight: 450;
+  display: block;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.pickVisit input {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  flex: 0 0 19px;
+  width: 19px;
+  height: 19px;
+  border: 1.5px solid var(--soft);
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  cursor: pointer;
+}
+.pickVisit input:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.pickVisit input:checked:after {
+  content: '';
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid var(--hot);
+  border-bottom: 2px solid var(--hot);
+  transform: translateY(-1px) rotate(-45deg);
+}
+.pickVisit svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+.visitChecks .pickVisit.on,
+.chooseServices .pickVisit.on {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+.visitChecks .pickVisit:hover,
+.chooseServices .pickVisit:hover {
+  border-color: var(--accent);
+}
+.visitIntro {
+  gap: 20px;
+}
+.plannerChoices {
+  border-radius: 34px;
+}
+.plannerChoices .planner {
+  padding-top: 16px;
+}
+.visitChecks.compact {
+  margin: 0 24px;
+  padding: 17px 0 15px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+}
+.compact legend {
+  float: left;
+  font-size: 17px;
+}
+.compact > p {
+  margin: 0;
+}
+.compact > div {
+  grid-template-columns: repeat(3, 1fr);
+  flex: 1;
+  max-width: 625px;
+  margin-left: auto;
+}
+.compact .pickVisit {
+  justify-content: center;
+  min-height: 42px;
+  padding: 6px 8px;
+  background: color-mix(in srgb, var(--paper) 40%, transparent);
+  border-color: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+@media (max-width: 1050px) {
+  .compact > p {
+    font-size: 12px;
+  }
+  .compact .pickVisit {
+    font-size: 14px;
+  }
+}
+@media (max-width: 900px) {
+  .plannerChoices {
+    border-radius: clamp(23px, 6.9vw, 34px);
+  }
+  .visitChecks.compact {
+    margin: 0 clamp(14px, 3.55vw, 22px);
+    padding: 12px 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 9px;
+  }
+  .compact legend {
+    font-size: 15px;
+  }
+  .compact > div {
+    grid-column: 1/-1;
+    width: 100%;
+    max-width: none;
+    gap: 6px;
+  }
+  .compact .pickVisit {
+    font-size: 13px;
+    gap: 5px;
+    min-height: 40px;
+    padding: 4px;
+    border-radius: 11px;
+  }
+  .compact .pickVisit input {
+    width: 16px;
+    height: 16px;
+    flex-basis: 16px;
+    border-radius: 4px;
+  }
+  .plannerChoices .planner {
+    padding-top: 11px;
+  }
+}
+@media (max-width: 450px) {
+  .chooseServices .pickVisit {
+    font-size: 14px;
+    gap: 7px;
+    padding: 9px;
+  }
+  .chooseServices .pickVisit svg {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .compact legend {
+    font-size: 14px;
+  }
+  .compact > p {
+    font-size: 11px;
+  }
+  .compact .pickVisit {
+    font-size: 12px;
+  }
+}
+@media (forced-colors: active) {
+  .pickVisit input {
+    appearance: auto;
+  }
+}

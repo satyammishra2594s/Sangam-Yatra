@@ -1,0 +1,53 @@
+.mealGuide {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--tint);
+  padding: 16px;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.mealGuide h3,
+.mealGuide .chip,
+.mealGuide .text {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.mealGuide h3 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+.mealGuide .mealStep {
+  gap: 6px;
+  line-height: 1.4;
+}
+.mealStep + .mealStep {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+.mealStep > strong {
+  font-size: 18px;
+}
+.mealGuide .chips {
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+.mealGuide .chip {
+  min-height: 42px;
+}
+.mealGuide .mealDriver {
+  font-size: 20px;
+  color: #081f40;
+  background: #fff7df;
+  border-radius: 13px;
+  padding: 15px;
+}
+.mealDriver small {
+  display: block;
+  color: #213558;
+}
+.mealGuide .secondary {
+  margin-top: 6px;
+}

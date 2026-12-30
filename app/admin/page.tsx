@@ -19,6 +19,7 @@ import {
   hasStay,
   offerItem,
 } from '../../lib/model'
+import { savedMeals } from '../../lib/meals'
 import { includesRide } from '../../lib/ride'
 import { Drivers } from './drivers'
 import { RideDesk } from './ride-desk'
@@ -149,6 +150,8 @@ function ListingForm({
                 hotelId: undefined,
                 point: undefined,
                 restaurant: undefined,
+                entrance: undefined,
+                mealPhone: undefined,
                 roomService: false,
                 perKm: undefined,
                 vehicle: undefined,
@@ -402,6 +405,32 @@ function ListingForm({
           onChange={(e) => edit({ location: e.target.value })}
         />
       </label>
+      {(['meal', 'stay'].includes(o.category) || (bundle && o.parts.includes('meal'))) && (
+        <>
+          <label>
+            Meal entrance, floor and nearby landmark
+            <input
+              maxLength={220}
+              value={o.entrance || ''}
+              onChange={(e) => edit({ entrance: e.target.value })}
+            />
+          </label>
+          <label>
+            Public dining contact with country code (optional)
+            <input
+              type="tel"
+              placeholder="+91…"
+              maxLength={16}
+              value={o.mealPhone || ''}
+              onChange={(e) => edit({ mealPhone: e.target.value })}
+            />
+          </label>
+          <small>
+            Provide a full street address above. Add the name guests will see on the sign and how to
+            find the counter. Only use a number approved for guests.
+          </small>
+        </>
+      )}
       <label>
         Approved photo URL
         <input
@@ -433,6 +462,7 @@ function ListingForm({
   )
 }
 function TripPanel({ r, run }: { r: AdminTrip; run: Operation }) {
+  const stops = savedMeals(r)
   const send = (action: string, body: object) =>
     run(action, { owner: true, id: r.id, version: r.version, ...body })
   return (
@@ -459,6 +489,18 @@ function TripPanel({ r, run }: { r: AdminTrip; run: Operation }) {
             {r.contact}
           </a>
         </div>
+        {r.amount > 0 &&
+          stops.map((s) => (
+            <article className="block" key={s.index}>
+              <b>
+                {s.place} · {s.when} IST
+              </b>
+              <p>
+                {s.address} · {s.entrance}
+              </p>
+              {s.phone}
+            </article>
+          ))}
         {r.amount > 0 && (
           <article className="block">
             <b>Quote · {money(r.amount)}</b>
@@ -471,7 +513,19 @@ function TripPanel({ r, run }: { r: AdminTrip; run: Operation }) {
             className="stack"
             onSubmit={(e) => {
               const f = values(e)
-              send('manage', { next: 'quoted', terms: f.terms, amount: Number(f.amount) })
+              send('manage', {
+                next: 'quoted',
+                terms: f.terms,
+                amount: Number(f.amount),
+                meals: stops.map((s, i) => ({
+                  place: f['venue' + i],
+                  address: f['addr' + i],
+                  entrance: f['enter' + i],
+                  driverHi: f['hindi' + i],
+                  when: f['when' + i],
+                  phone: f['tel' + i],
+                })),
+              })
             }}
           >
             <label>
@@ -485,6 +539,70 @@ function TripPanel({ r, run }: { r: AdminTrip; run: Operation }) {
                 max="10000000"
               />
             </label>
+            {stops.map((s, i) => (
+              <article className="block stack" key={s.index}>
+                <b>Meal instructions · {r.plan.items[s.index]?.name || 'Custom meal'}</b>
+                <small>
+                  Confirm these with the kitchen before quoting. Guests see these details. A changed
+                  venue or address replaces pin navigation with address directions.
+                </small>
+                <label>
+                  Restaurant and hotel name
+                  <input
+                    name={'venue' + i}
+                    required
+                    minLength={2}
+                    maxLength={210}
+                    defaultValue={s.place}
+                  />
+                </label>
+                <label>
+                  Full street address
+                  <input
+                    name={'addr' + i}
+                    required
+                    minLength={3}
+                    maxLength={220}
+                    defaultValue={s.address}
+                  />
+                </label>
+                <label>
+                  Landmark, entrance or delivery instructions
+                  <input
+                    name={'enter' + i}
+                    required
+                    minLength={2}
+                    maxLength={220}
+                    defaultValue={s.entrance}
+                  />
+                </label>
+                <label>
+                  Destination and landmark in Hindi for local drivers
+                  <input
+                    name={'hindi' + i}
+                    required={r.plan.items[s.index]?.choice?.dining !== 'room'}
+                    maxLength={250}
+                    defaultValue={s.driverHi || ''}
+                    placeholder="रेस्टोरेंट का नाम, पता और पास की पहचान"
+                  />
+                </label>
+                <label>
+                  Serving day and local time (IST)
+                  <input
+                    name={'when' + i}
+                    required
+                    minLength={2}
+                    maxLength={90}
+                    placeholder="Day and time confirmed by kitchen"
+                    defaultValue={s.when}
+                  />
+                </label>
+                <label>
+                  Public dining contact with country code (optional)
+                  <input type="tel" name={'tel' + i} maxLength={16} defaultValue={s.phone || ''} />
+                </label>
+              </article>
+            ))}
             <label>
               Itemised prices, inclusions, pickup, extra fees and cancellation terms
               <textarea name="terms" defaultValue={r.terms} required rows={4} maxLength={1400} />

@@ -1,4 +1,5 @@
 import { resolveMapShare } from '../../../lib/map-share'
+import { mealStops, savedMeals } from '../../../lib/meals'
 import { validRoute } from '../../../lib/travel'
 import { fleet, fleetOps } from '../../../lib/fleet'
 import { dispatch, rideActions } from '../../../lib/dispatch'
@@ -50,7 +51,17 @@ const choice = z.object({
   hours: z.number().int().min(1).max(12).optional(),
   route: z.object({ from: stop, to: stop, returnTrip: z.boolean() }).optional(),
 })
+const mealDetails = z.object({
+  driverHi: z.string().trim().max(250).optional(),
+  place: z.string().trim().min(2).max(210),
+  address: z.string().trim().min(3).max(220),
+  entrance: z.string().trim().min(2).max(220),
+  when: z.string().trim().min(2).max(90),
+  phone: z.union([phone, z.literal('')]).optional(),
+})
 const offer = z.object({
+  entrance: z.string().trim().max(220).optional(),
+  mealPhone: z.union([phone, z.literal('')]).optional(),
   point: point.optional(),
   restaurant: z.string().max(90).optional(),
   extraOnly: z.boolean().optional(),
@@ -386,6 +397,7 @@ export async function POST(req: NextRequest) {
               c.offers.find((o) => o.id === i.id)?.parts.includes('ride')),
         ),
         plan: requested,
+        meals: mealStops(requested, c.offers),
         terms: '',
       })
       return response({ trip: publicTrip(result), key })
@@ -421,6 +433,16 @@ export async function POST(req: NextRequest) {
       if (next === 'quoted') {
         t.amount = number.min(1).parse(data.amount)
         t.terms = text.parse(data.terms)
+        const stops = savedMeals(t)
+        if (stops.length) {
+          const details = z.array(mealDetails).length(stops.length).parse(data.meals)
+          t.meals = stops.map((stop, i) => {
+            const change = details[i]
+            // A new street address or restaurant invalidates the old map pin.
+            const same = change.address === stop.address && change.place === stop.place
+            return { ...change, index: stop.index, point: same ? stop.point : undefined }
+          })
+        }
       }
       t.status = next
       if (next === 'completed' || next === 'cancelled') delete t.dispatch

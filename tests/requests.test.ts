@@ -178,6 +178,27 @@ test('owner and pilgrim data, permissions and booking workflow', async (t) => {
       const journey = await send({ ...basic, items: [{ ...item, id: day.id, includesStay: true }] })
       assert.equal(journey.trip.plan.items[0].includesStay, false)
       assert.equal(journey.trip.plan.end, '')
+      const quote = {
+        id: journey.trip.id,
+        owner: true,
+        version: 1,
+        next: 'quoted',
+        amount: 80,
+        terms: 'Meal at listed kitchen',
+      }
+      assert.equal(journey.trip.meals.length, 1)
+      await call('manage', quote, true, 400)
+      const detail = {
+        place: 'Guest Kitchen',
+        address: 'Temple Street',
+        entrance: 'Near gate 4',
+        when: 'Sunday at 1 pm',
+      }
+      const sent = await call('manage', { ...quote, meals: [detail] }, true)
+      assert.equal(sent.meals[0].entrance, detail.entrance)
+      const guest = await call('read', { id: journey.trip.id, key: journey.key })
+      assert.equal(guest.meals[0].address, detail.address)
+      assert.ok(!('meals' in (await call('verify', { id: journey.trip.id }))))
     },
   )
   const { trip, key } = await call('submit', data)

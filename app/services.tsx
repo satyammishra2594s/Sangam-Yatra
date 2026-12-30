@@ -1,4 +1,5 @@
 'use client'
+import { MealGuide } from './meal-guide'
 import { useState, useEffect } from 'react'
 import { ArrowRight, LocateFixed, Utensils, Check, Navigation, MapPinned } from 'lucide-react'
 import {
@@ -815,6 +816,7 @@ export function ServiceBuilder({
               />
             </label>
           )}
+          {meal && <MealGuide p={{ ...p, items: [line] }} h={h} demo={demo} offers={offers} />}
           <label>
             {meal
               ? t('Dish or dietary preferences', 'व्यंजन या भोजन संबंधी पसंद')

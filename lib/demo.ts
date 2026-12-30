@@ -1,3 +1,4 @@
+import { mealStops } from './meals'
 import {
   cities,
   empty,
@@ -348,6 +349,41 @@ export function sampleRequest(action: string, input: object) {
       id,
       version: 1,
       plan,
+      meals: mealStops(plan, sampleOffers).map((s) => ({
+        ...s,
+        place: s.place || 'Courtyard Kitchen',
+        address: s.address || (plan.city === 'gaya' ? 'Vishnupad Road' : 'Temple Road'),
+        driverHi: [
+          s.place.includes('Station')
+            ? 'स्टेशन भोजनालय'
+            : s.place.includes('Magadh')
+              ? 'मगध रसोई'
+              : s.place.includes('River View')
+                ? 'रिवर व्यू कैफ़े'
+                : 'कोर्टयार्ड किचन',
+          s.place.includes('Station')
+            ? plan.city === 'gaya'
+              ? 'गया जंक्शन'
+              : 'बस स्टैंड'
+            : s.place.includes('River View')
+              ? plan.city === 'gaya'
+                ? 'सिविल लाइन्स'
+                : 'मठ मार्ग'
+              : plan.city === 'gaya'
+                ? 'विष्णुपद रोड'
+                : 'मंदिर मार्ग',
+          'मुख्य द्वार, भूतल पर काउंटर २',
+        ].join(' · '),
+        entrance:
+          plan.items[s.index]?.choice?.dining === 'room'
+            ? b.h
+              ? 'रिसेप्शन पर कमरे की पुष्टि करें'
+              : 'Confirm your room with reception'
+            : b.h
+              ? 'मुख्य द्वार से अंदर, भूतल पर काउंटर २'
+              : 'Main entrance, ground floor, counter 2',
+        when: s.when || '13:00',
+      })),
       status: 'quoted',
       at,
       notes: [],
