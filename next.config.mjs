@@ -17,7 +17,7 @@ const config = {
         ],
       },
       {
-        source: '/driver',
+        source: '/(driver|demo|standby)?',
         headers: [
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self)' },
         ],

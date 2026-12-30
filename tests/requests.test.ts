@@ -351,6 +351,100 @@ test('owner and pilgrim data, permissions and booking workflow', async (t) => {
       Date.now = original
     }
   })
+  await t.test(
+    'a confirmed trip goes to the nearest online driver, then to the next on decline',
+    async () => {
+      const { config } = await call('dashboard', {}, true)
+      const offer = {
+        city: 'gaya',
+        category: 'ride',
+        id: randomUUID(),
+        name: 'Test auto',
+        vehicle: 'auto',
+        unit: 'vehicle',
+        price: 50,
+        perKm: 12,
+        active: true,
+        capacity: 3,
+        image: '',
+        location: '',
+        individual: 0,
+        parts: [],
+        info: 'Local ride',
+      }
+      await call('updateCatalog', { config: { ...config, offers: [offer] } }, true)
+      const route = {
+        from: { name: 'Station', point: { lat: 24.8, lng: 85 } },
+        to: { name: 'Temple', point: { lat: 24.779, lng: 85 } },
+        returnTrip: false,
+      }
+      const { trip, key } = await call(
+        'submit',
+        {
+          ...data,
+          owner: true,
+          plan: {
+            ...data.plan,
+            items: [
+              { id: offer.id, category: 'ride', qty: 1, name: offer.name, choice: { route } },
+            ],
+          },
+        },
+        true,
+      )
+      const id = trip.id
+      await call('fleetList', {}, false, 401)
+      await call('fleetFind', { id, key }, false, 409)
+      await call(
+        'manage',
+        { id, owner: true, version: 1, next: 'quoted', amount: 160, terms: 'Trip' },
+        true,
+      )
+      await call('accept', { id, key, version: 2 })
+      await call('manage', { id, owner: true, version: 3, next: 'confirmed' }, true)
+      await call('fleetFind', { id, key: 'wrong' }, false, 404)
+      assert.equal((await call('fleetFind', { id, key })).state, 'none')
+      const users = []
+      for (const [i, delta] of [0.008, 0.001, 0].entries()) {
+        const { invite } = await call(
+          'fleetInvite',
+          {
+            name: 'Sample ' + i,
+            phone: '+1202555010' + i,
+            vehicle: i === 2 ? 'cab' : 'auto',
+            plate: 'EX ' + i,
+            seats: 3,
+            city: 'gaya',
+            verified: true,
+          },
+          true,
+        )
+        users.push({ invite })
+        await call('fleetAvailable', {
+          invite,
+          point: { lat: 24.8 + delta, lng: 85 },
+          consent: true,
+        })
+      }
+      assert.equal((await call('fleetFind', { id, key })).state, 'sent')
+      assert.equal((await call('fleetCheck', users[0])).offer, undefined)
+      assert.equal((await call('fleetCheck', users[2])).offer, undefined)
+      const { offer: first } = await call('fleetCheck', users[1])
+      assert.equal(first.from, 'Station')
+      assert.ok(!('contact' in first))
+      await call('fleetAnswer', { ...users[0], token: first.token, accept: true }, false, 409)
+      await call('fleetAnswer', { ...users[1], token: first.token, accept: false })
+      await call('fleetFind', { id, key })
+      const { offer: second } = await call('fleetCheck', users[0])
+      const result = await call('fleetAnswer', { ...users[0], token: second.token, accept: true })
+      assert.ok(result.driverKey)
+      await call('fleetAnswer', { ...users[0], token: second.token, accept: true }, false, 409)
+      const view = await call('rideRead', { id, key })
+      assert.equal(view.ride.driver, 'Sample 0')
+      assert.equal(view.ride.phone, '')
+      assert.deepEqual(view.ride.pickupPin, route.from.point)
+    },
+  )
   await t.test('password rotation revokes sessions and the original sign-in', async () => {
     const replacement = randomUUID()
     await call('rotate', { current: password, replacement }, true)

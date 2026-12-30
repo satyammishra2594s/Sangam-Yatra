@@ -12,8 +12,9 @@ export function RideDesk({ trip }: { trip: AdminTrip }) {
     [warning, alert] = useState('')
   const [replacing, setReplace] = useState(false)
   const [pin, mark] = useState<Point>()
-  const [pickup, start] = useState<Point>(),
-    [drop, end] = useState<Point>()
+  const route = trip.plan.items.find((i) => i.category === 'ride')?.choice?.route
+  const [pickup, start] = useState<Point | undefined>(route?.from.point),
+    [drop, end] = useState<Point | undefined>(route?.to.point)
   const [target, setTarget] = useState('pickup')
   const [map, showMap] = useState(false)
   const r = state?.ride
@@ -264,11 +265,23 @@ export function RideDesk({ trip }: { trip: AdminTrip }) {
                   </label>
                   <label>
                     Pickup
-                    <input name="pickup" minLength={2} maxLength={120} required />
+                    <input
+                      name="pickup"
+                      defaultValue={route?.from.name}
+                      minLength={2}
+                      maxLength={120}
+                      required
+                    />
                   </label>
                   <label>
                     Drop-off
-                    <input name="drop" minLength={2} maxLength={120} required />
+                    <input
+                      name="drop"
+                      defaultValue={route?.to.name}
+                      minLength={2}
+                      maxLength={120}
+                      required
+                    />
                   </label>
                   <label>
                     Tap the map to place optional pins

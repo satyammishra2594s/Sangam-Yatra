@@ -1,4 +1,6 @@
 'use client'
+import { ServiceBuilder } from './services'
+import { describe, group, usualRoute } from '../lib/travel'
 import { usePathname } from 'next/navigation'
 import { demoPlan, demoStorage, resetDemo, sampleOffers, priced } from '../lib/demo'
 import { useState, useEffect, useRef, type MouseEvent, type FormEvent, type ReactNode } from 'react'
@@ -143,18 +145,29 @@ export default function Home() {
   const missing = (it: Item) =>
     !!it.id && !offers.some((o) => o.id === it.id && o.city === city && o.category === it.category)
   const panel = stack.at(-1)
-  const lowestKnown =
-    panel === 'cart' && p.items.length && p.budget
-      ? estimate({ ...p, items: match({ ...p, budget: 0 }, offers) }, offers).total
-      : 0
+  const [editing, setEditing] = useState<number | null>(null)
+  const [kitchen, openKitchen] = useState('')
+  const [preferred, focusOffer] = useState<Item>()
+  const priorStay = tracking?.plan.items.find(
+    (i) => i.category === 'stay' && offers.some((o) => o.category === 'meal' && o.hotelId === i.id),
+  )
+  const builder = ['stay', 'meal', 'ride', 'guide'].includes(cat)
+  const roomConflict = p.items.some(
+    (it) =>
+      it.choice?.dining === 'room' &&
+      !offers.some(
+        (o) =>
+          o.id === it.id &&
+          o.roomService &&
+          o.hotelId &&
+          (p.items.some((s) => s.category === 'stay' && s.id === o.hotelId) ||
+            (!p.items.some((s) => s.category === 'stay') &&
+              it.choice?.existingHotel === o.hotelId)),
+      ),
+  )
   const current = offers.find((o) => o.id === chosen)
   const t = (en: string, hi: string) => (h ? hi : en)
-  const guestText = [
-    p.adults + ' ' + t(p.adults === 1 ? 'adult' : 'adults', 'वयस्क'),
-    p.children ? p.children + ' ' + t(p.children === 1 ? 'child' : 'children', 'बच्चे') : '',
-  ]
-    .filter(Boolean)
-    .join(', ')
+  const guestText = group(p, h)
   const phone = /^\+?[1-9]\d{7,14}$/.test(config.phone) ? config.phone : ''
   const canSend = config.connected && !config.paused
   const activeOffers = offers.filter((o) => o.city === city)
@@ -193,6 +206,10 @@ export default function Home() {
       ].includes(hash)
     )
       nav([hash as Panel])
+    if (['meal', 'stay', 'ride', 'guide'].includes(hash)) {
+      setCat(hash as Category)
+      nav(['category'])
+    }
     const token = /^trip=([a-f0-9-]{36})\.([a-f0-9]{64})$/.exec(hash)
     if (token) {
       history.replaceState(null, '', location.pathname)
@@ -229,6 +246,33 @@ export default function Home() {
       write(false)
     }
   }, [s, loaded])
+  const latestStack = useRef(stack)
+  latestStack.current = stack
+  const pushedPanel = useRef(false)
+  useEffect(() => {
+    const pop = () => {
+      if (!latestStack.current.length) return
+      pushedPanel.current = false
+      nav((old) => old.slice(0, -1))
+      error('')
+      showCopy('')
+    }
+    window.addEventListener('popstate', pop)
+    return () => window.removeEventListener('popstate', pop)
+  }, [])
+  useEffect(() => {
+    if (stack.length && !pushedPanel.current) {
+      history.pushState(
+        { ...history.state, syPanel: true },
+        '',
+        location.pathname + location.search,
+      )
+      pushedPanel.current = true
+    } else if (!stack.length && pushedPanel.current) {
+      pushedPanel.current = false
+      if (history.state?.syPanel) history.back()
+    }
+  }, [stack])
   function patch(a: Partial<Store>) {
     set((old) => ({ ...old, ...a }))
   }
@@ -271,10 +315,31 @@ export default function Home() {
   function toggle() {
     patch({ mode: mode === 'dark' ? 'light' : 'dark' })
   }
-  function browse(c: Category) {
+  function browse(c: Category, index: number | null = null, hotel = '', offer?: Offer) {
+    openKitchen(hotel)
+    focusOffer(offer ? offerItem(offer) : undefined)
+    setEditing(index)
     setCat(c)
     compareIds([])
     go('category')
+  }
+  function commit(item: Item, a: Partial<Plan> = {}, more = false) {
+    const items = p.items.filter(
+      (n, i) =>
+        i !== editing &&
+        !(
+          n.category === item.category &&
+          (item.category !== 'meal' || n.id === item.id || !n.id || n.suggested)
+        ),
+    )
+    if (items.length >= 25) {
+      error(t('Cart is full. Remove an item first.', 'कार्ट भरा है। पहले कोई सेवा हटाएँ।'))
+      return
+    }
+    items.splice(editing ?? items.length, 0, item)
+    change({ ...a, items })
+    setEditing(null)
+    if (!more) go('cart', true)
   }
   function adjust(item: Item, remove = false) {
     if (!remove && p.items.length >= 25) {
@@ -289,6 +354,7 @@ export default function Home() {
     const example = p.items.length
       ? priced({
           ...plan,
+          ...(p.start && p.end ? { start: p.start, end: p.end } : {}),
           adults: p.adults,
           children: p.children,
           budget: p.budget || plan.budget,
@@ -300,7 +366,14 @@ export default function Home() {
                   ),
                   qty: i.qty,
                 }
-              : { ...generic(i.category), qty: i.qty },
+              : {
+                  ...generic(i.category),
+                  qty: i.qty,
+                  choice:
+                    i.choice?.dining === 'room'
+                      ? { ...i.choice, dining: 'restaurant' as const }
+                      : i.choice,
+                },
           ),
         })
       : {
@@ -336,8 +409,8 @@ export default function Home() {
       'Sangam Yatra | ' + label[plan.city][h],
       plan.start ? plan.start + ' / ' + plan.end : '',
       guestText,
-      plan.budget ? t('Budget ', 'बजट ') + money(plan.budget) : '',
-      ...plan.items.map((i) => (i.name || label[i.category][h]) + ' × ' + i.qty),
+      plan.budget ? t('Around ', 'लगभग ') + money(plan.budget) : '',
+      ...plan.items.map((i) => (i.name || label[i.category][h]) + (i.qty > 1 ? ' × ' + i.qty : '')),
       t(
         'Enquiry only. Please confirm availability and total price.',
         'कृपया उपलब्धता और कुल राशि की पुष्टि करें।',
@@ -407,8 +480,8 @@ export default function Home() {
     menu: t('Menu', 'मेन्यू'),
     city: t('Select destination', 'गंतव्य चुनें'),
     dates: t('Travel dates', 'यात्रा की तिथियाँ'),
-    people: t('Guests', 'यात्री'),
-    budget: t('Total budget', 'कुल बजट'),
+    people: t('People', 'व्यक्ति'),
+    budget: t('Approx. budget', 'अनुमानित बजट'),
     planner: t('Plan my Yatra', 'यात्रा बनाएं'),
     packages: t('Yatra packages', 'यात्रा पैकेज'),
     category: label[cat][h],
@@ -666,7 +739,8 @@ export default function Home() {
             <span>
               <small>{titles.budget}</small>
               <strong>
-                {p.budget ? money(p.budget) : t('Choose ₹', 'बजट चुनें')} <ChevronDown size={18} />
+                {p.budget ? '≈ ' + money(p.budget) : t('Choose ₹', 'बजट चुनें')}{' '}
+                <ChevronDown size={18} />
               </strong>
             </span>
           </button>
@@ -728,7 +802,27 @@ export default function Home() {
           key={panel}
           h={h}
           onClose={() => go()}
-          onBack={stack.length > 1 ? back : undefined}
+          onBack={back}
+          quick={
+            <nav className="quickNav noPrint">
+              <button onClick={() => go()}>
+                <House size={15} />
+                {t('Home', 'होम')}
+              </button>
+              <button onClick={() => go('all', true)}>
+                <Menu size={15} />
+                {t('Services', 'सेवाएँ')}
+              </button>
+              <button onClick={() => go('planner', true)}>
+                <CalendarDays size={15} />
+                {t('Plan', 'योजना')}
+              </button>
+              <button aria-label={t('Open cart', 'कार्ट खोलें')} onClick={() => go('cart', true)}>
+                <ShoppingBag size={15} />
+                {titles.cart} ({p.items.length})
+              </button>
+            </nav>
+          }
         >
           {demo && (
             <div className="demoTag">
@@ -798,15 +892,36 @@ export default function Home() {
                 if (panel === 'planner') {
                   const updated = {
                     ...draft,
-                    items: selected.map(
-                      (c) => draft.items.find((i) => i.category === c) || generic(c),
-                    ),
+                    items: selected.flatMap((c) => {
+                      const existing = draft.items.filter((i) => i.category === c)
+                      return existing.length ? existing : [generic(c)]
+                    }),
                   }
-                  updated.items = match(updated, offers)
+                  updated.items = match(updated, offers).map((it) => {
+                    const stay = offers.find(
+                      (o) => o.category === 'stay' && updated.items.some((i) => i.id === o.id),
+                    )
+                    return it.category === 'ride' && !it.choice?.route
+                      ? {
+                          ...it,
+                          choice: {
+                            ...it.choice,
+                            route: {
+                              ...usualRoute(city),
+                              ...(stay?.point
+                                ? { to: { name: stay.name, point: stay.point } }
+                                : {}),
+                            },
+                          },
+                        }
+                      : it
+                  })
                   change(updated)
                   go('cart', true)
                 } else {
-                  change(draft)
+                  if (draft.items.some((i) => i.suggested)) {
+                    change({ ...draft, items: match(draft, offers) })
+                  } else change(draft)
                   back()
                 }
               }}
@@ -848,8 +963,8 @@ export default function Home() {
                   </div>
                   <p className="soft">
                     {t(
-                      'Builds a new cart for this city. Unpriced services will need a quote.',
-                      'इस शहर के लिए नया कार्ट बनेगा। जिन सेवाओं की कीमत नहीं है उनके लिए दर पूछें।',
+                      'Find a combination close to your budget. You can customise every service in the cart.',
+                      'आपके अनुमानित बजट के आसपास की योजना बनेगी। कार्ट में सेवाएँ बदल सकते हैं।',
                     )}
                   </p>
                 </>
@@ -863,31 +978,77 @@ export default function Home() {
           {panel === 'tracking' && <RidePreview h={h} city={city} />}
           {panel === 'category' && (
             <>
-              <p>{desc[cat][h]}</p>
+              {builder ? (
+                <ServiceBuilder
+                  key={cat}
+                  p={p}
+                  h={h}
+                  offers={offers}
+                  demo={demo}
+                  hotel={kitchen}
+                  original={
+                    preferred ||
+                    (editing === null ? generic(cat) : p.items[editing] || generic(cat))
+                  }
+                  commit={commit}
+                  inspect={(o) => {
+                    focusOffer(offerItem(o))
+                    choose(o.id)
+                    go('offer')
+                  }}
+                  openDemo={() => {
+                    const prev = JSON.parse(sessionStorage.getItem(demoStorage) || 'null') || {
+                      ...base,
+                      plans: { gaya: demoPlan('gaya'), bodh: demoPlan('bodh') },
+                    }
+                    sessionStorage.setItem(demoStorage, JSON.stringify({ ...prev, city, h, mode }))
+                    location.assign('/demo#' + cat)
+                  }}
+                />
+              ) : (
+                <p>{desc[cat][h]}</p>
+              )}
               {cat === 'ride' && (
                 <div className="stack">
                   {row(t('Track a booked ride', 'अपनी सवारी देखें'), () => go('trips'), <MapPin />)}
                   {row(titles.tracking, () => go('tracking'))}
                 </div>
               )}
-              {activeOffers.filter((o) => o.category === cat).map((o) => card(o, true))}
-              {compare.length >= 2 && (
-                <button className="secondary" onClick={() => go('compare')}>
-                  {titles.compare} ({compare.length})
-                </button>
+              {builder && activeOffers.some((o) => o.category === cat) && (
+                <details>
+                  <summary>{t('Compare & save favourites', 'तुलना करें और पसंदीदा चुनें')}</summary>
+                  <div className="stack">
+                    {activeOffers.filter((o) => o.category === cat).map((o) => card(o, true))}
+                    {compare.length >= 2 && (
+                      <button className="secondary" onClick={() => go('compare')}>
+                        {titles.compare} ({compare.length})
+                      </button>
+                    )}
+                  </div>
+                </details>
               )}
-              {!activeOffers.some((o) => o.category === cat) && (
-                <div className="summary">
-                  {t(
-                    'No verified listings for this service yet. Add it to your plan to request a price later.',
-                    'अभी सत्यापित सूची नहीं है। कीमत बाद में पूछने के लिए इसे योजना में जोड़ें।',
+              {!builder && (
+                <>
+                  {activeOffers.filter((o) => o.category === cat).map((o) => card(o, true))}
+                  {compare.length >= 2 && (
+                    <button className="secondary" onClick={() => go('compare')}>
+                      {titles.compare} ({compare.length})
+                    </button>
                   )}
-                </div>
+                  {!activeOffers.some((o) => o.category === cat) && (
+                    <div className="summary">
+                      {t(
+                        'No verified listings for this service yet. Add it to your plan to request a price later.',
+                        'अभी सत्यापित सूची नहीं है। कीमत बाद में पूछने के लिए इसे योजना में जोड़ें।',
+                      )}
+                    </div>
+                  )}
+                  {activeOffers.some((o) => o.category === cat) && (
+                    <b>{t('Prefer a custom quote?', 'अपनी ज़रूरत के अनुसार कीमत पूछें')}</b>
+                  )}
+                  {addButton(generic(cat))}
+                </>
               )}
-              {activeOffers.some((o) => o.category === cat) && (
-                <b>{t('Prefer a custom quote?', 'अपनी ज़रूरत के अनुसार कीमत पूछें')}</b>
-              )}
-              {addButton(generic(cat))}
               {row(titles.all, () => go('all'))}
             </>
           )}
@@ -901,7 +1062,19 @@ export default function Home() {
                     {price(o)}
                     <p>{o.info}</p>
                     <p>{o.location}</p>
-                    {addButton(offerItem(o))}
+                    {builder ? (
+                      <button
+                        className="primary"
+                        onClick={() => {
+                          focusOffer(offerItem(o))
+                          back()
+                        }}
+                      >
+                        {t('Customise', 'बदलें')}
+                      </button>
+                    ) : (
+                      addButton(offerItem(o))
+                    )}
                   </div>
                 ))}
             </div>
@@ -965,7 +1138,22 @@ export default function Home() {
                 </a>
               )}
               {current.city === city ? (
-                addButton(offerItem(current))
+                ['stay', 'ride', 'meal', 'guide'].includes(current.category) ? (
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      if (stack.at(-2) === 'category') back()
+                      else {
+                        choose(current.id)
+                        browse(current.category as Category, null, '', current)
+                      }
+                    }}
+                  >
+                    {t('Customise', 'बदलें')}
+                  </button>
+                ) : (
+                  addButton(offerItem(current))
+                )
               ) : (
                 <button className="secondary" onClick={() => patch({ city: current.city })}>
                   {label[current.city][h]}
@@ -1032,9 +1220,29 @@ export default function Home() {
                       {guestText}
                     </button>
                     <button className="chip" onClick={() => go('budget')}>
-                      {p.budget ? money(p.budget) : titles.budget}
+                      {p.budget ? '≈ ' + money(p.budget) : titles.budget}
                     </button>
                   </div>
+                  {lines.total > 0 && (
+                    <div className="summary">
+                      <b>
+                        {lines.complete
+                          ? t('Estimate', 'अनुमानित राशि')
+                          : t('Priced items only', 'केवल तय दर वाली सेवाएँ')}{' '}
+                        · {money(lines.total)}
+                      </b>
+                      {p.budget > 0 && lines.complete && (
+                        <p>
+                          {lines.total === p.budget
+                            ? t('Matches your estimate', 'आपके अनुमान के अनुसार')
+                            : money(Math.abs(lines.total - p.budget)) +
+                              (lines.total > p.budget
+                                ? t(' above your target', ' अनुमान से अधिक')
+                                : t(' below your target', ' अनुमान से कम'))}
+                        </p>
+                      )}
+                    </div>
+                  )}
                   {p.items.map((it, i) => (
                     <div className="block" key={it.category + it.id}>
                       <div className="flex">
@@ -1059,42 +1267,98 @@ export default function Home() {
                           <Trash2 size={17} />
                         </button>
                       </div>
-                      <Step
-                        title={t('Quantity', 'संख्या')}
-                        value={it.qty}
-                        onChange={(qty) =>
-                          change({ items: p.items.map((n, k) => (k === i ? { ...n, qty } : n)) })
-                        }
-                      />
+                      {['stay', 'guide', 'meal', 'ride'].includes(it.category) ? (
+                        <>
+                          <p className="serviceContext">
+                            {(() => {
+                              const o = offers.find((o) => o.id === it.id)
+                              if (it.category === 'stay')
+                                return (
+                                  (o?.unit === 'bed'
+                                    ? count + t(count === 1 ? ' bed' : ' beds', ' बेड')
+                                    : Math.max(
+                                        it.choice?.rooms || 1,
+                                        Math.ceil(count / (o?.capacity || count)),
+                                      ) +
+                                      t(
+                                        Math.max(
+                                          it.choice?.rooms || 1,
+                                          Math.ceil(count / (o?.capacity || count)),
+                                        ) === 1
+                                          ? ' room'
+                                          : ' rooms',
+                                        ' कमरे',
+                                      )) +
+                                  ' · ' +
+                                  Math.max(nights(p), 1) +
+                                  t(nights(p) > 1 ? ' nights' : ' night', ' रात') +
+                                  ' · ' +
+                                  guestText
+                                )
+                              if (it.category === 'meal')
+                                return (
+                                  (o?.restaurant ? o.restaurant + ' · ' : '') +
+                                  (it.choice?.plates
+                                    ? describe(it, h)
+                                    : count + t(count === 1 ? ' serving' : ' servings', ' प्लेट'))
+                                )
+                              if (it.category === 'guide')
+                                return (
+                                  describe(it, h) ||
+                                  (o?.duration || 1) +
+                                    ' h · ' +
+                                    (o?.languages || t('Choose language', 'भाषा चुनें'))
+                                )
+                              return (
+                                describe(it, h) ||
+                                t('Choose your pickup and destination', 'पिकअप और मंज़िल चुनें')
+                              )
+                            })()}
+                          </p>
+                          <div className="chips">
+                            <button
+                              className="chip"
+                              onClick={() => browse(it.category as Category, i)}
+                            >
+                              {t('Customise ', 'बदलें • ') + label[it.category][h]}
+                            </button>
+                            {it.category === 'stay' &&
+                              activeOffers.some(
+                                (x) => x.hotelId === it.id && x.category === 'meal',
+                              ) && (
+                                <button
+                                  className="chip"
+                                  onClick={() => browse('meal', null, it.id)}
+                                >
+                                  {t('Order from my stay', 'होटल से भोजन मँगाएँ')}
+                                </button>
+                              )}
+                          </div>
+                        </>
+                      ) : (
+                        <Step
+                          title={
+                            it.category === 'kit'
+                              ? t('Kits', 'किट')
+                              : it.category === 'panda'
+                                ? t('Ceremonies', 'पूजा')
+                                : t('Packages', 'पैकेज')
+                          }
+                          value={it.qty}
+                          onChange={(qty) =>
+                            change({ items: p.items.map((n, k) => (k === i ? { ...n, qty } : n)) })
+                          }
+                        />
+                      )}
                     </div>
                   ))}
-                  {lines.total > 0 && (
-                    <div className="summary">
-                      <b>
-                        {lines.complete
-                          ? t('Estimate', 'अनुमानित राशि')
-                          : t('Priced items only', 'केवल तय दर वाली सेवाएँ')}{' '}
-                        · {money(lines.total)}
-                      </b>
-                      {p.budget > 0 && lines.total > p.budget && (
-                        <p>
-                          {money(lines.total - p.budget)} {t('over budget', 'बजट से अधिक')}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                  {lowestKnown > p.budget && lines.total <= p.budget && (
-                    <div className="summary">
+                  {roomConflict && (
+                    <p role="alert">
                       {t(
-                        'The lowest listed combination for priced services exceeds your budget by ',
-                        'तय कीमत वाली सेवाओं का सबसे सस्ता विकल्प बजट से अधिक है। अंतर ',
+                        'Your hotel has changed. Update the meal to dine in or choose the new hotel’s menu.',
+                        'होटल बदल गया है। भोजन का विकल्प बदलें।',
                       )}
-                      {money(lowestKnown - p.budget)}.{' '}
-                      {t(
-                        'Ask for a lower quote or adjust your selections.',
-                        'कम दर पूछें या चयन बदलें।',
-                      )}
-                    </div>
+                    </p>
                   )}
                   {!nights(p) && p.items.some((o) => o.category === 'stay') && (
                     <small>
@@ -1126,7 +1390,7 @@ export default function Home() {
                   {canSend && (
                     <button
                       className="primary"
-                      disabled={p.items.some(missing) || p.items.length > 25}
+                      disabled={roomConflict || p.items.some(missing) || p.items.length > 25}
                       onClick={() => go('contact')}
                     >
                       {demo ? t('Purchase', 'खरीदें') : titles.contact}
@@ -1144,6 +1408,7 @@ export default function Home() {
                   {copy && <textarea readOnly value={copy} onFocus={(e) => e.target.select()} />}
                 </>
               )}
+              {row(t('Edit my plan', 'योजना बदलें'), () => go('planner'))}
               {row(t('Add a service', 'सेवा जोड़ें'), () => go('all'))}
               {row(titles.details, () => go('details'))}
             </>
@@ -1247,7 +1512,21 @@ export default function Home() {
               {row(titles.planner, () => go('planner'))}
             </>
           )}
-          {panel === 'track' && tracking && <Booking saved={tracking} h={h} demo={demo} />}
+          {panel === 'track' && tracking && (
+            <Booking
+              saved={tracking}
+              h={h}
+              demo={demo}
+              orderFood={
+                priorStay
+                  ? () => {
+                      patch({ city: tracking.plan.city })
+                      browse('meal', null, priorStay.id)
+                    }
+                  : undefined
+              }
+            />
+          )}
           {panel === 'help' && (
             <>
               {demo && (

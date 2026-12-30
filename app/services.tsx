@@ -1,0 +1,753 @@
+'use client'
+import { useState, useEffect } from 'react'
+import { ArrowRight, LocateFixed, Utensils, Check, Navigation, MapPinned } from 'lucide-react'
+import {
+  type Item,
+  type Plan,
+  type Offer,
+  offerItem,
+  generic,
+  nights,
+  lineCost,
+  money,
+  label,
+} from '../lib/model'
+import {
+  type Choice,
+  type Place,
+  type Route,
+  places,
+  usualRoute,
+  km,
+  near,
+  locations,
+  lodging,
+  group,
+} from '../lib/travel'
+import { distance, type Point } from '../lib/ride'
+import { RideMap } from './ride-map'
+import { Step, Dates, SymbolIcon } from './ui'
+import { directions } from '../lib/itinerary'
+import './services.css'
+type Props = {
+  p: Plan
+  h: number
+  offers: Offer[]
+  original: Item
+  hotel?: string
+  demo: boolean
+  commit: (item: Item, patch?: Partial<Plan>, more?: boolean) => void
+  inspect: (o: Offer) => void
+  openDemo: () => void
+}
+function Locate({ h, set }: { h: number; set: (q: Point) => void }) {
+  const [status, note] = useState('')
+  function locate() {
+    const fail = () =>
+      note(h ? 'स्थान नहीं मिला। जगह चुनें।' : 'Location unavailable. Choose a landmark instead.')
+    if (!navigator.geolocation) return fail()
+    note(h ? 'खोज रहे हैं…' : 'Locating…')
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        note('')
+        set({ lat: +coords.latitude.toFixed(5), lng: +coords.longitude.toFixed(5) })
+      },
+      fail,
+      { timeout: 9000, maximumAge: 60000 },
+    )
+  }
+  return (
+    <>
+      <button type="button" className="text locateBtn" onClick={locate}>
+        <LocateFixed size={17} />
+        {h ? 'मेरा स्थान इस्तेमाल करें' : 'Use my location'}
+      </button>
+      {status && <small role="status">{status}</small>}
+    </>
+  )
+}
+function range(m: number, h: number) {
+  return !Number.isFinite(m)
+    ? h
+      ? 'दूरी उपलब्ध नहीं'
+      : 'Distance unavailable'
+    : m < 1000
+      ? m + (h ? ' मी' : ' m')
+      : (m / 1000).toFixed(1) + (h ? ' किमी' : ' km')
+}
+function RouteFields({
+  h,
+  p,
+  route,
+  change,
+  offers,
+}: {
+  h: number
+  p: Plan
+  route: Route
+  change: (r: Route) => void
+  offers: Offer[]
+}) {
+  const t = (a: string, b: string) => (h ? b : a)
+  const [pick, mark] = useState<'from' | 'to' | null>(null)
+  const stay = lodging(p, offers)
+  const list = [...places[p.city]]
+  const seen = new Set(list.map((l) => l.name))
+  for (const o of [stay, ...offers]) {
+    if (!o || !o.active || o.city !== p.city || !['meal', 'stay'].includes(o.category)) continue
+    const name = o.category === 'meal' ? o.restaurant || o.name : o.name
+    const { point } = locations(o, offers)
+    if (point && !seen.has(name)) {
+      seen.add(name)
+      list.push({ name, point })
+    }
+  }
+  const custom = (key: 'from' | 'to', point: Point, name: string) =>
+    change({ ...route, [key]: { name, point } })
+  return (
+    <div className="routeEditor stack">
+      {(['from', 'to'] as const).map((key) => {
+        const standard = list.some((x) => x.name === route[key].name)
+        return (
+          <div key={key}>
+            <label>
+              {key === 'from' ? t('Pickup', 'कहाँ से') : t('Drop-off', 'कहाँ तक')}
+              <select
+                value={standard ? route[key].name : ''}
+                onChange={(e) => {
+                  const item = list.find((x) => x.name === e.target.value)
+                  if (item) {
+                    change({ ...route, [key]: item })
+                    mark(null)
+                  } else mark(key)
+                }}
+              >
+                {!standard && <option value="">{route[key].name}</option>}
+                {list.map((x) => (
+                  <option key={x.name}>{x.name}</option>
+                ))}
+                <option value="pin">{t('Choose a point on the map', 'नक्शे से चुनें')}</option>
+              </select>
+            </label>
+            <div className="flex">
+              {key === 'from' ? (
+                <Locate h={h} set={(q) => custom(key, q, t('Current position', 'मौजूदा स्थान'))} />
+              ) : (
+                <button
+                  type="button"
+                  className="text"
+                  onClick={() => change({ ...route, from: route.to, to: route.from })}
+                >
+                  {t('Swap stops', 'जगह बदलें')}
+                </button>
+              )}
+              <button
+                type="button"
+                className="text"
+                onClick={() => mark(pick === key ? null : key)}
+              >
+                <MapPinned size={16} />{' '}
+                {key === 'from' ? t('Pin pickup', 'पिकअप चुनें') : t('Pin drop', 'मंज़िल चुनें')}
+              </button>
+            </div>
+          </div>
+        )
+      })}
+      {pick && (
+        <>
+          <p>
+            {pick === 'from'
+              ? t('Tap your pickup on the map.', 'नक्शे पर पिकअप चुनें।')
+              : t('Tap your destination on the map.', 'नक्शे पर मंज़िल चुनें।')}
+          </p>
+          <RideMap
+            city={p.city}
+            h={h}
+            pins={[
+              { role: 'pickup', point: route.from.point, title: route.from.name },
+              { role: 'drop', point: route.to.point, title: route.to.name },
+            ]}
+            onPick={(q) => {
+              custom(
+                pick,
+                q,
+                pick === 'from' ? t('Pickup pin', 'पिकअप पिन') : t('Drop pin', 'मंज़िल पिन'),
+              )
+              mark(null)
+            }}
+          />
+          <button type="button" className="text" onClick={() => mark(null)}>
+            {t('Close map', 'नक्शा बंद करें')}
+          </button>
+        </>
+      )}
+      <div className="pair">
+        {[false, true].map((v) => (
+          <button
+            type="button"
+            className={'chip ' + (route.returnTrip === v ? 'picked' : '')}
+            key={String(v)}
+            onClick={() => change({ ...route, returnTrip: v })}
+          >
+            {v ? t('Round trip', 'आना-जाना') : t('One way', 'एक तरफ़')}
+          </button>
+        ))}
+      </div>
+      <b>
+        {group(p, h)} · ≈ {km(route).toFixed(1)} km
+      </b>
+      <small>
+        {t(
+          'Estimated distance uses straight-line distance plus 30%. Roads and final fares may differ. Only submit a pinned route if you want to share it with the ride team.',
+          'दूरी सीधी दूरी से 30% ज़्यादा मानकर निकाली गई है। असली रास्ता और किराया बदल सकते हैं। अनुरोध पर पिन सवारी टीम को मिलेंगे।',
+        )}
+      </small>
+    </div>
+  )
+}
+export function ServiceBuilder({
+  p,
+  h,
+  offers,
+  original,
+  demo,
+  commit,
+  inspect,
+  openDemo,
+  hotel,
+}: Props) {
+  const t = (a: string, b: string) => (h ? b : a)
+  const cat = original.category
+  const all = offers.filter((o) => o.category === cat && o.city === p.city && o.active)
+  const booked = lodging(p, offers)
+  const [atHotel, checkIn] = useState(hotel || original.choice?.existingHotel || '')
+  const stay =
+    booked ||
+    offers.find((o) => o.id === atHotel && o.category === 'stay' && o.city === p.city && o.active)
+  const size = p.adults + p.children
+  const [dates, changeDates] = useState(p)
+  const defaults = usualRoute(p.city)
+  const [route, setRoute] = useState<Route>(
+    () =>
+      original.choice?.route || {
+        ...defaults,
+        ...(stay?.point ? { to: { name: stay.name, point: stay.point } } : {}),
+      },
+  )
+  const [choice, update] = useState<Choice>(original.choice || {})
+  const [selected, select] = useState(original.id)
+  const [query, search] = useState('')
+  const [filter, setFilter] = useState(hotel || original.choice?.dining === 'room' ? 'stay' : 'all')
+  const [origin, setOrigin] = useState<Place>(() =>
+    stay?.point ? { name: stay.name, point: stay.point } : places[p.city][0],
+  )
+  const [custom, customize] = useState(false)
+  const [diningOnly, dining] = useState(false)
+  const [notice, show] = useState('')
+  const merge = (c: Choice) => update((old) => ({ ...old, ...c }))
+  useEffect(() => {
+    if (original.id && document.querySelector('.customEditor'))
+      document.querySelector('.customEditor')?.scrollIntoView({ block: 'start' })
+  }, [])
+  const current = all.find((x) => x.id === selected)
+  const ride = cat === 'ride',
+    meal = cat === 'meal',
+    guide = cat === 'guide',
+    room = cat === 'stay'
+  const valid = !ride || (distance(route.from.point, route.to.point) >= 50 && km(route) <= 200)
+  const eligible = !!(current?.roomService && stay && current.hotelId === stay.id)
+  const rooms =
+    current?.unit === 'night'
+      ? Math.max(choice.rooms || 0, Math.ceil(size / current.capacity))
+      : undefined
+  const c: Choice = {
+    ...choice,
+    ...(ride ? { route } : {}),
+    ...(room ? { rooms: current ? rooms : choice.rooms } : {}),
+    ...(meal
+      ? {
+          plates: choice.plates || size,
+          existingHotel: !booked && eligible && choice.dining === 'room' ? stay?.id : undefined,
+          dining:
+            choice.dining === 'room' && !eligible ? 'restaurant' : choice.dining || 'restaurant',
+        }
+      : {}),
+    ...(guide
+      ? {
+          language: choice.language || current?.languages?.split(',')[0] || 'Hindi',
+          hours: choice.hours || current?.duration || 1,
+        }
+      : {}),
+  }
+  const line: Item = {
+    ...(current ? offerItem(current) : generic(cat === 'package' ? 'stay' : cat)),
+    qty: original.qty,
+    choice: c,
+  }
+  const cost = current ? lineCost(current, dates, line) : 0
+  const nearby = near(offers, p.city, origin.point).filter(
+    ({ o }) =>
+      (filter !== 'stay' || (!!stay && o.hotelId === stay.id)) &&
+      (filter !== 'outside' || !o.hotelId) &&
+      [o.name, o.restaurant, o.info, o.location]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  )
+  const kitchens = new Map<string, typeof nearby>()
+  for (const row of nearby) {
+    const key = [
+      row.o.restaurant || row.hotel?.name,
+      row.address,
+      row.o.hotelId,
+      row.point?.lat,
+      row.point?.lng,
+    ].join('|')
+    kitchens.set(key, [...(kitchens.get(key) || []), row])
+  }
+
+  const hasMenu = (o: Offer) =>
+    offers.some((d) => d.category === 'meal' && d.active && d.hotelId === o.id)
+  function choose(o: Offer) {
+    select(o.id)
+    customize(false)
+    show('')
+    update({
+      ...choice,
+      rooms: undefined,
+      language: undefined,
+      hours: undefined,
+      dining: meal && o.roomService && stay?.id === o.hotelId && stay ? 'room' : undefined,
+    })
+    requestAnimationFrame(() =>
+      document.querySelector('.customEditor')?.scrollIntoView({ block: 'start' }),
+    )
+  }
+  function save(more = false) {
+    if (!valid) return
+    const value =
+      meal && current
+        ? { ...line, name: current.name + (current.restaurant ? ' · ' + current.restaurant : '') }
+        : line
+    commit(value, room ? { start: dates.start, end: dates.end } : undefined, more)
+    if (more) {
+      document.querySelector('dialog')?.scrollTo({ top: 0 })
+      show(t('Added to cart', 'कार्ट में जोड़ा') + ' · ' + line.name)
+      select('')
+      update({})
+    }
+  }
+  const options = all
+    .filter((x) => !diningOnly || hasMenu(x))
+    .sort((a, b) => (ride ? ridePriceFor(a) - ridePriceFor(b) : 0))
+  function ridePriceFor(o: Offer) {
+    return lineCost(o, p, { ...offerItem(o), choice: { route } })
+  }
+  return (
+    <div className="stack builder">
+      {ride && <RouteFields p={p} h={h} offers={offers} route={route} change={setRoute} />}
+      {ride && !valid && (
+        <p role="alert">
+          {t(
+            'Choose two different local stops at least 50 m apart, within 200 km.',
+            'दो अलग स्थान चुनें जिनकी दूरी 50 मीटर से 200 किमी तक हो।',
+          )}
+        </p>
+      )}
+      {room && (
+        <>
+          <Dates p={dates} h={h} change={(a) => changeDates((old) => ({ ...old, ...a }))} />
+          <div className="flex">
+            <b>
+              {group(p, h)} · {Math.max(nights(dates), 1)}{' '}
+              {t(nights(dates) > 1 ? 'nights' : 'night', 'रात')}
+            </b>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={diningOnly}
+                onChange={(e) => dining(e.target.checked)}
+              />
+              {t('With dining', 'रेस्टोरेंट वाला होटल')}
+            </label>
+          </div>
+        </>
+      )}
+      {meal && (
+        <>
+          <label>
+            {t('Find food near', 'आसपास का भोजन')}
+            <select
+              value={origin.name}
+              onChange={(e) => {
+                const place = places[p.city].find((x) => x.name === e.target.value)
+                if (place) setOrigin(place)
+                else if (stay?.point) setOrigin({ name: stay.name, point: stay.point })
+              }}
+            >
+              {stay?.point && (
+                <option value={stay.name}>
+                  {t('My stay', 'मेरा होटल')} · {stay.name}
+                </option>
+              )}
+              {!places[p.city].some((x) => x.name === origin.name) &&
+                origin.name !== stay?.name && <option value={origin.name}>{origin.name}</option>}
+              {places[p.city].map((x) => (
+                <option key={x.name}>{x.name}</option>
+              ))}
+            </select>
+          </label>
+          <div className="flex">
+            <Locate
+              h={h}
+              set={(point) => setOrigin({ name: t('My position', 'मेरा स्थान'), point })}
+            />
+            <small>{t('Straight-line distance', 'सीधी दूरी')}</small>
+          </div>
+          <input
+            type="search"
+            aria-label={t('Find a dish or restaurant', 'व्यंजन या रेस्टोरेंट खोजें')}
+            placeholder={t('Find a dish or restaurant', 'व्यंजन या रेस्टोरेंट खोजें')}
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
+          <div className="chips">
+            {[
+              ['all', 'Nearest first', 'सबसे नज़दीक'],
+              ['stay', 'From my stay', 'मेरे होटल से'],
+              ['outside', 'Local restaurants', 'स्थानीय रेस्टोरेंट'],
+            ].map(([k, en, hi]) => (
+              <button
+                type="button"
+                key={k}
+                onClick={() => setFilter(k)}
+                className={'chip ' + (filter === k ? 'picked' : '')}
+              >
+                {t(en, hi)}
+              </button>
+            ))}
+          </div>
+          {filter === 'stay' && !booked && (
+            <>
+              <label>
+                {t('Already staying at', 'मेरा वर्तमान होटल')}
+                <select
+                  value={atHotel}
+                  onChange={(e) => {
+                    checkIn(e.target.value)
+                    const place = offers.find((o) => o.id === e.target.value)
+                    if (place?.point) setOrigin({ name: place.name, point: place.point })
+                    select('')
+                    update({})
+                  }}
+                >
+                  <option value="">{t('Select your hotel', 'होटल चुनें')}</option>
+                  {offers
+                    .filter(
+                      (o) => o.active && o.category === 'stay' && o.city === p.city && hasMenu(o),
+                    )
+                    .map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <small>
+                {t(
+                  'Only food will be added. The hotel will verify your stay before delivery.',
+                  'केवल भोजन जोड़ा जाएगा। डिलीवरी से पहले होटल आपके ठहरने की पुष्टि करेगा।',
+                )}
+              </small>
+            </>
+          )}
+          {notice && <b role="status">{notice}</b>}
+        </>
+      )}
+      {!all.length && (
+        <div className="summary stack">
+          <b>{t('No published options here yet.', 'यहाँ अभी कोई सूची प्रकाशित नहीं हुई है।')}</b>
+          {!demo && (
+            <button className="secondary" onClick={openDemo}>
+              {t('Explore sample options & prices', 'नमूने और दरें देखें')}
+              <ArrowRight size={17} />
+            </button>
+          )}
+        </div>
+      )}
+      {meal && all.length > 0 && (
+        <>
+          {!kitchens.size && (
+            <p>
+              {t(
+                'No menu matches. Try another place or request a dish.',
+                'कोई विकल्प नहीं मिला। दूसरी जगह देखें या व्यंजन की माँग करें।',
+              )}
+            </p>
+          )}
+          {[...kitchens].map(([key, rows]) => {
+            const name =
+              rows[0].o.restaurant ||
+              rows[0].hotel?.name ||
+              rows[0].address ||
+              t('Local kitchen', 'स्थानीय रसोई')
+            const { metres, address, point, hotel } = rows[0]
+            return (
+              <article key={key} className="menuCard">
+                <div className="menuHeading">
+                  <Utensils size={18} />
+                  <div>
+                    <strong>{name}</strong>
+                    <small>
+                      {hotel?.name || address} · {range(metres, h)}
+                    </small>
+                  </div>
+                  {(point || address) && (
+                    <a
+                      className="round"
+                      aria-label={t('Directions to ', 'रास्ता ') + name}
+                      href={
+                        point
+                          ? 'https://www.google.com/maps/dir/?api=1&destination=' +
+                            point.lat +
+                            ',' +
+                            point.lng
+                          : directions(address!)
+                      }
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <Navigation size={17} />
+                    </a>
+                  )}
+                </div>
+                {rows.map(({ o }) => (
+                  <button
+                    className={'dish ' + (selected === o.id ? 'isChoice' : '')}
+                    key={o.id}
+                    onClick={() => choose(o)}
+                  >
+                    <span>
+                      {o.name}
+                      {o.roomService && stay && o.hotelId === stay.id && (
+                        <small>{t('Room service available', 'कमरे में भोजन उपलब्ध')}</small>
+                      )}
+                    </span>
+                    <b>{money(o.price)}</b>
+                    {selected === o.id ? <Check size={16} /> : <ArrowRight size={16} />}
+                  </button>
+                ))}
+              </article>
+            )
+          })}
+        </>
+      )}
+      {!meal && diningOnly && !options.length && (
+        <p>{t('No stay with a published menu here.', 'भोजन सूची वाला होटल उपलब्ध नहीं है।')}</p>
+      )}
+      {!meal &&
+        options.map((o) => (
+          <button
+            key={o.id}
+            className={'servicePick ' + (selected === o.id ? 'isChoice' : '')}
+            onClick={() => choose(o)}
+          >
+            {o.image ? (
+              <img src={o.image} alt="" referrerPolicy="no-referrer" />
+            ) : (
+              <SymbolIcon kind={o.category} />
+            )}
+            <span>
+              <strong>{o.name}</strong>
+              <small>
+                {ride
+                  ? o.capacity +
+                    t(' seats', ' सीट') +
+                    ' · ' +
+                    money(o.price) +
+                    (o.perKm ? ' + ' + money(o.perKm) + '/km' : ' ' + label[o.unit][h])
+                  : guide
+                    ? o.languages || o.info
+                    : o.info}
+              </small>
+              {room && hasMenu(o) && (
+                <small className="hasFood">
+                  <Utensils size={14} />
+                  {o.restaurant || t('On-site dining', 'होटल में भोजन')}
+                </small>
+              )}
+            </span>
+            <span className="pickPrice">
+              <b>
+                {ride && !valid
+                  ? '—'
+                  : money(
+                      lineCost(o, dates, { ...offerItem(o), choice: ride ? { route } : undefined }),
+                    )}
+              </b>
+              <small>
+                {ride
+                  ? t('fare', 'किराया')
+                  : guide
+                    ? (o.duration || 1) + ' h'
+                    : t('stay total', 'कुल')}
+              </small>
+            </span>
+          </button>
+        ))}
+      {(!demo || !all.length) && (
+        <button
+          className="text"
+          onClick={() => {
+            customize(true)
+            select('')
+            update({})
+          }}
+        >
+          {meal
+            ? t('Request another dish', 'दूसरा व्यंजन माँगें')
+            : t('Request a custom quote', 'अपनी कीमत पूछें')}
+        </button>
+      )}
+      {(current || custom || !all.length) && (
+        <form
+          className="customEditor stack"
+          onSubmit={(e) => {
+            e.preventDefault()
+            save()
+          }}
+        >
+          <div className="flex">
+            <h3>{current?.name || label[cat][h]}</h3>
+            {current && (
+              <button className="text" type="button" onClick={() => inspect(current)}>
+                {t('See profile', 'विवरण देखें')}
+              </button>
+            )}
+          </div>
+          {current && <small>{current.info}</small>}
+          {room && (
+            <>
+              {current?.unit === 'bed' ? (
+                <b>
+                  {size} {t('beds', 'बेड')}
+                </b>
+              ) : (
+                <Step
+                  title={t('Rooms', 'कमरे')}
+                  min={current ? Math.ceil(size / current.capacity) : 1}
+                  max={90}
+                  value={rooms || choice.rooms || 1}
+                  onChange={(rooms) => merge({ rooms })}
+                />
+              )}
+              <small>
+                {Math.max(1, nights(dates))}{' '}
+                {t(
+                  'night(s) · Change dates above to adjust your stay.',
+                  'रात · ऊपर की तिथियाँ बदलें।',
+                )}
+              </small>
+            </>
+          )}
+          {meal && (
+            <>
+              <Step
+                title={t('Servings', 'प्लेट')}
+                value={c.plates!}
+                max={90}
+                onChange={(plates) => merge({ plates })}
+              />
+              <label>
+                {t('How would you like it?', 'कैसे लेना चाहेंगे?')}
+                <select
+                  value={c.dining}
+                  onChange={(e) => merge({ dining: e.target.value as Choice['dining'] })}
+                >
+                  <option value="restaurant">{t('Dine in', 'रेस्टोरेंट में')}</option>
+                  <option value="pickup">{t('Takeaway', 'पैक कराएँ')}</option>
+                  {eligible && (
+                    <option value="room">{t('Deliver to my room', 'कमरे में पहुँचाएँ')}</option>
+                  )}
+                </select>
+              </label>
+            </>
+          )}
+          {guide && (
+            <>
+              <label>
+                {t('Guide language', 'गाइड की भाषा')}
+                <select
+                  aria-label={t('Guide language', 'गाइड की भाषा')}
+                  value={c.language}
+                  onChange={(e) => merge({ language: e.target.value })}
+                >
+                  {(current?.languages || 'Hindi, English, Bengali, Magahi').split(',').map((x) => (
+                    <option key={x}>{x.trim()}</option>
+                  ))}
+                </select>
+              </label>
+              <Step
+                title={t('Hours', 'घंटे')}
+                min={current?.duration || 1}
+                max={12}
+                value={c.hours!}
+                onChange={(hours) => merge({ hours })}
+              />
+              {current && (
+                <small>
+                  {money(current.price)} {t('per block of', 'प्रति')} {current.duration || 1}{' '}
+                  {t('hour(s)', 'घंटे')}
+                </small>
+              )}
+            </>
+          )}
+          {ride && current && (
+            <b>
+              {Math.ceil(size / current.capacity)} × {current.name}
+            </b>
+          )}
+          <label>
+            {room
+              ? t('Arrival time', 'आगमन समय')
+              : meal
+                ? t('Meal time', 'भोजन का समय')
+                : t('Pickup / meeting time', 'मिलने का समय')}
+            <input
+              type="time"
+              value={choice.time || ''}
+              onChange={(e) => merge({ time: e.target.value })}
+            />
+          </label>
+          <label>
+            {meal
+              ? t('Dish or dietary preferences', 'व्यंजन या भोजन संबंधी पसंद')
+              : guide
+                ? t('Places to visit & meeting point', 'दर्शनीय स्थल और मिलने की जगह')
+                : ride
+                  ? t('Pickup details or luggage', 'पिकअप या सामान की जानकारी')
+                  : t('Room preferences', 'कमरे की पसंद')}
+            <input
+              value={choice.notes || ''}
+              onChange={(e) => merge({ notes: e.target.value })}
+              maxLength={180}
+              required={meal && !current}
+            />
+          </label>
+          <button
+            className="primary"
+            disabled={!valid || (room && !!dates.start && !!dates.end && dates.end < dates.start)}
+          >
+            {t('Save to cart', 'कार्ट में रखें')} · {cost ? money(cost) : t('Quote', 'दर पूछें')}
+            <ArrowRight size={18} />
+          </button>
+          {meal && current && (
+            <button type="button" className="secondary" onClick={() => save(true)}>
+              {t('Add & keep browsing', 'जोड़ें और मेन्यू देखें')}
+            </button>
+          )}
+        </form>
+      )}
+    </div>
+  )
+}

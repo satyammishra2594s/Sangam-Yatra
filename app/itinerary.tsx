@@ -131,7 +131,7 @@ export function Itinerary({
                 {list.map((p, i) => (
                   <option key={i} value={i}>
                     {i + 1} · {p.start || t('Undated', 'तिथि तय नहीं')} · {p.adults + p.children}{' '}
-                    {t('guests', 'यात्री')} · {p.items.length} {t('items', 'सेवाएँ')}
+                    {t('people', 'व्यक्ति')} · {p.items.length} {t('items', 'सेवाएँ')}
                   </option>
                 ))}
               </select>
@@ -202,7 +202,8 @@ export function Itinerary({
             ))}
             {stops.length === 2 && stops.every((p) => p.budget > 0) && (
               <b>
-                {t('Combined budget', 'संयुक्त बजट')} · {money(stops[0].budget + stops[1].budget)}
+                {t('Approx. combined budget', 'अनुमानित संयुक्त बजट')} ·{' '}
+                {money(stops[0].budget + stops[1].budget)}
               </b>
             )}
           </div>

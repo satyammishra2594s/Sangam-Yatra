@@ -55,7 +55,7 @@ test('never treats a quote, removed service or unknown distance as a complete pr
     assert.deepEqual(estimate(p, [o]), { total: 0, lines: [0], complete: false })
   }
 })
-test('suggests active local services by full-group price and respects the budget', () => {
+test('suggests full-group prices closest to a flexible budget', () => {
   const all = [
     { ...room, id: 'foreign', price: 1, city: 'bodh' as const },
     room,
@@ -63,7 +63,7 @@ test('suggests active local services by full-group price and respects the budget
   ]
   const plan = { ...p, items: [generic('stay')] }
   assert.equal(match({ ...plan, budget: 2550 }, all)[0].id, 'two')
-  assert.equal(match({ ...plan, budget: 2549 }, all)[0].id, '')
+  assert.equal(match({ ...plan, budget: 2549 }, all)[0].id, 'two')
   assert.ok(options('bodh', 0).every((o) => !o.parts.includes('panda')))
 })
 test('reservation and completion require explicit independent stages', () => {
@@ -76,7 +76,49 @@ test('reservation and completion require explicit independent stages', () => {
 test('keeps selected offers and item counts when matching the remaining budget', () => {
   const ride: Offer = { ...room, category: 'ride', id: 'ride', unit: 'unit', price: 150 }
   const trip = { ...p, budget: 3800, items: [offerItem(room), { ...generic('ride'), qty: 2 }] }
-  assert.deepEqual(match(trip, [room, ride]), trip.items)
+  assert.deepEqual(match(trip, [room, ride])[0], trip.items[0])
+  assert.equal(match(trip, [room, ride])[1].id, 'ride')
   assert.equal(match({ ...trip, budget: 3900 }, [room, ride])[1].qty, 2)
   assert.equal(match({ ...trip, budget: 3900 }, [room, ride])[1].id, 'ride')
+})
+
+import { near, usualRoute, ridePrice, km } from '../lib/travel'
+import { sampleOffers } from '../lib/demo'
+test('the combination nearest the target can straddle it, with lower prices winning ties', () => {
+  const offers = [
+    room,
+    { ...room, id: 'roomB', price: 760 },
+    { ...room, id: 'ride1', category: 'ride' as const, price: 120, unit: 'vehicle' as const },
+    { ...room, id: 'ride2', category: 'ride' as const, price: 230, unit: 'vehicle' as const },
+  ]
+  const plan = { ...initial, items: [generic('stay'), generic('ride')] }
+  for (const [budget, total] of [
+    [840, 830],
+    [875, 880],
+    [855, 830],
+    [250, 720],
+    [0, 720],
+  ]) {
+    const items = match({ ...plan, budget }, offers)
+    assert.equal(estimate({ ...plan, items }, offers).total, total)
+  }
+})
+test('menus use hotel coordinates, servings and rooms are independent of head count', () => {
+  const hotel = sampleOffers.find(
+    (o) => o.city === 'gaya' && o.category === 'stay' && o.restaurant,
+  )!
+  const dish = near(sampleOffers, 'gaya', hotel.point!)[0]
+  assert.equal(dish.metres, 0)
+  assert.equal(dish.o.hotelId, hotel.id)
+  const stay = { ...offerItem(hotel), choice: { rooms: 3 } }
+  const meal = { ...offerItem(dish.o), choice: { plates: 1 } }
+  assert.deepEqual(estimate({ ...p, items: [stay, meal] }, sampleOffers).lines, [
+    9 * hotel.price,
+    dish.o.price,
+  ])
+  const auto = sampleOffers.find((o) => o.vehicle === 'auto')!
+  const route = usualRoute('gaya')
+  assert.ok(km(route) > 1)
+  assert.equal(ridePrice(auto, route, 5), 2 * ridePrice(auto, route, 1))
+  assert.ok(ridePrice(auto, { ...route, returnTrip: true }, 1) > ridePrice(auto, route, 1))
 })

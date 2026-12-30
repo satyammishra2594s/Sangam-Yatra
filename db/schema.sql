@@ -2,7 +2,7 @@
 -- No access from browser clients. The API narrows records for each caller.
 create table if not exists public.sy_records (
   id uuid primary key,
-  kind text not null check (kind in ('catalog','trip','application','access')),
+  kind text not null check (kind in ('catalog','trip','application','access','fleet')),
   revision integer not null default 1,
   created_at timestamptz not null default now(),
   payload jsonb not null

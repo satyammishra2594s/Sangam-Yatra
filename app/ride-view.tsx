@@ -13,6 +13,8 @@ import {
   type RideView,
   type Point,
 } from '../lib/ride'
+import type { Route } from '../lib/travel'
+import { NearbyRequest } from './matching'
 import { RideMap } from './ride-map'
 import './rides.css'
 
@@ -277,11 +279,24 @@ export function RideCard({
   )
 }
 
-export function GuestRide({ id, access, h }: { id: string; access: string; h: number }) {
+export function GuestRide({
+  id,
+  access,
+  h,
+  matchable,
+}: {
+  id: string
+  access: string
+  h: number
+  matchable: boolean
+}) {
   const { state, now, error, refresh } = useTracking(id, access)
   const t = (a: string, b: string) => (h ? b : a)
   return (
     <div className="stack noPrint">
+      {state && !state.ride && matchable && (
+        <NearbyRequest id={id} access={access} h={h} refresh={refresh} />
+      )}
       {state?.ride ? (
         <RideCard ride={state.ride} h={h} now={now} offline={!!error} />
       ) : (
@@ -308,8 +323,22 @@ export function GuestRide({ id, access, h }: { id: string; access: string; h: nu
   )
 }
 
-export function RidePreview({ h, city }: { h: number; city: City }) {
-  const [gps, mode] = useState(false)
+export function RidePreview({
+  h,
+  city,
+  route,
+  driver,
+  vehicle,
+  origin,
+}: {
+  h: number
+  city: City
+  route?: Route
+  driver?: string
+  vehicle?: string
+  origin?: Point
+}) {
+  const [gps, mode] = useState(!!route)
   const [stage, choose] = useState(1)
   const [playhead, seek] = useState<number | null>(null)
   const [playing, play] = useState(false)
@@ -336,9 +365,11 @@ export function RidePreview({ h, city }: { h: number; city: City }) {
   const now = useClock()
   const t = (a: string, b: string) => (h ? b : a)
   const gaya = city === 'gaya'
-  const pickupPin = gaya ? { lat: 24.8035, lng: 85.0008 } : { lat: 24.6965, lng: 84.9863 }
-  const dropPin = gaya ? { lat: 24.778, lng: 85.003 } : { lat: 24.6886, lng: 84.9788 }
-  const start = { lat: pickupPin.lat - 0.005, lng: pickupPin.lng + 0.002 }
+  const pickupPin =
+    route?.from.point ?? (gaya ? { lat: 24.8035, lng: 85.0008 } : { lat: 24.6965, lng: 84.9863 })
+  const dropPin =
+    route?.to.point ?? (gaya ? { lat: 24.778, lng: 85.003 } : { lat: 24.6886, lng: 84.9788 })
+  const start = origin ?? { lat: pickupPin.lat - 0.005, lng: pickupPin.lng + 0.002 }
   const from = step === 1 ? start : pickupPin,
     to = step === 1 ? pickupPin : dropPin
   const fraction = playhead === null ? 0 : step === 1 ? (playhead - 2) / 8 : (playhead - 13) / 15
@@ -352,7 +383,7 @@ export function RidePreview({ h, city }: { h: number; city: City }) {
         ? pickupPin
         : step === 3
           ? { lat: (pickupPin.lat + dropPin.lat) / 2, lng: (pickupPin.lng + dropPin.lng) / 2 }
-          : { lat: pickupPin.lat - 0.005, lng: pickupPin.lng + 0.002 }
+          : start
   const pickup = gaya ? t('Gaya Junction', 'गया जंक्शन') : t('Bodh Gaya bus stand', 'बोधगया बस स्टैंड')
   const drop = gaya
     ? t('Vishnupad area', 'विष्णुपद क्षेत्र')
@@ -362,11 +393,11 @@ export function RidePreview({ h, city }: { h: number; city: City }) {
     id: 'preview',
     city,
     mode: gps ? 'gps' : 'phone',
-    driver: t('Sample driver', 'उदाहरण चालक'),
-    vehicle: t('Auto-rickshaw', 'ऑटो रिक्शा') + ' · ' + label[city][h],
+    driver: driver || t('Sample driver', 'उदाहरण चालक'),
+    vehicle: vehicle || t('Auto-rickshaw', 'ऑटो रिक्शा') + ' · ' + label[city][h],
     phone: '',
-    pickup,
-    drop,
+    pickup: route?.from.name || pickup,
+    drop: route?.to.name || drop,
     pickupPin,
     dropPin,
     phase: phases[step],

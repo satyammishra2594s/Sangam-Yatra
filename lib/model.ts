@@ -1,3 +1,4 @@
+import { usualRoute, ridePrice, type Choice, type Venue } from './travel'
 export type City = 'gaya' | 'bodh'
 export const categories = ['stay', 'panda', 'guide', 'ride', 'meal', 'kit'] as const
 export type Category = (typeof categories)[number]
@@ -42,8 +43,8 @@ export const desc: Record<Category, string[]> = {
     'स्टेशन या एयरपोर्ट पिकअप, स्थानीय सवारी और वापसी। अनुरोध में स्थान लिखें।',
   ],
   meal: [
-    'Vegetarian and satvik meals. Specify meal times and dietary needs when requesting.',
-    'शाकाहारी और सात्विक भोजन। समय और विशेष ज़रूरतें अनुरोध में लिखें।',
+    'Choose a restaurant, order from your stay or request a dish.',
+    'आसपास के रेस्टोरेंट या अपने होटल से भोजन चुनें।',
   ],
   kit: [
     'Ritual materials for the family. Confirm what your Panda provides before ordering.',
@@ -58,7 +59,7 @@ export function services(city: City): Category[] {
   return city === 'gaya' ? [...mainCategories(city), 'kit', 'guide'] : mainCategories(city)
 }
 export type Unit = 'unit' | 'night' | 'bed' | 'person' | 'vehicle' | 'km'
-export type Offer = {
+export type Offer = Venue & {
   id: string
   city: City
   category: Category | 'package'
@@ -73,7 +74,14 @@ export type Offer = {
   parts: Category[]
   individual: number
 }
-export type Item = { category: Category | 'package'; id: string; name: string; qty: number }
+export type Item = {
+  category: Category | 'package'
+  id: string
+  name: string
+  qty: number
+  choice?: Choice
+  suggested?: boolean
+}
 export type Plan = {
   city: City
   start: string
@@ -179,12 +187,28 @@ export const offerItem = (o: Offer): Item => ({
   qty: 1,
 })
 export const generic = (category: Category): Item => ({ id: '', category, name: '', qty: 1 })
+export function lineCost(o: Offer, p: Plan, it: Item) {
+  const size = p.adults + p.children,
+    c = it.choice
+  if (o.category === 'stay' && o.unit === 'night')
+    return o.price * Math.max(nights(p), 1) * Math.max(Math.ceil(size / o.capacity), c?.rooms || 0)
+  if (o.category === 'stay' && o.unit === 'bed') return o.price * Math.max(nights(p), 1) * size
+  if (o.category === 'meal' && c?.plates) return o.price * c.plates
+  if (o.category === 'ride' && c?.route) return ridePrice(o, c.route, size) * it.qty
+  if (o.category === 'guide' && o.duration)
+    return (
+      o.price *
+      Math.ceil((c?.hours || o.duration) / o.duration) *
+      (o.unit === 'person' ? size : Math.ceil(size / o.capacity))
+    )
+  return units(o, p, it.qty) * o.price
+}
 export function estimate(p: Plan, offers: Offer[]) {
   const lines = p.items.map((it) => {
     const o = offers.find(
       (v) => v.id === it.id && v.city === p.city && v.category === it.category && v.active,
     )
-    return o ? units(o, p, it.qty) * o.price : 0
+    return o ? lineCost(o, p, it) : 0
   })
   return {
     lines,
@@ -218,26 +242,75 @@ export function options(city: City, h: number) {
   ]
   return choices
 }
+// Compare whole plans. Preserve choices made by the traveller and prefer the
+// lower total when two plans are equally close. Bound work for large menus.
 export function match(p: Plan, offers: Offer[]) {
-  const selected: Item[] = []
-  let spent = estimate({ ...p, items: p.items.filter((it) => it.id) }, offers).total
   const items = p.items.length ? p.items : options(p.city, 0)[2].parts.map(generic)
-  for (const item of items) {
-    const { category, qty } = item
-    if (item.id || category === 'package') {
-      selected.push(item)
-      continue
+  const choices = items.map((i) => {
+    if ((i.id && !i.suggested) || i.category === 'package' || (i.choice && !i.suggested)) return [i]
+    const prices = new Map<number, Item>()
+    for (const o of offers) {
+      if (
+        o.city !== p.city ||
+        !o.active ||
+        o.category !== i.category ||
+        (o.unit === 'km' && o.category !== 'ride') ||
+        (o.category === 'meal' && o.extraOnly)
+      )
+        continue
+      const it = {
+        ...offerItem(o),
+        qty: i.qty,
+        suggested: true,
+        ...(o.category === 'ride' ? { choice: { route: usualRoute(p.city) } } : {}),
+      }
+      const cost = lineCost(o, p, it)
+      if (!prices.has(cost)) prices.set(cost, it)
     }
-    const best = offers
-      .filter((o) => o.active && o.city === p.city && o.category === category && o.unit !== 'km')
-      .sort((a, b) => a.price * units(a, p, qty) - b.price * units(b, p, qty))[0]
-    const price = best ? best.price * units(best, p, qty) : 0
-    if (best && (!p.budget || spent + price <= p.budget)) {
-      selected.push({ ...offerItem(best), qty })
-      spent += price
-    } else selected.push(item)
+    if (!prices.size) return [i]
+    const ranked = Array.from(prices).sort((a, b) => a[0] - b[0])
+    return (p.budget ? ranked : ranked.slice(0, 1)).map((x) => x[1])
+  })
+  const lookup = new Map(offers.map((o) => [o.id, o]))
+  const costs = choices.map((opts) =>
+    opts.map((it) => {
+      const o = lookup.get(it.id)
+      return o ? lineCost(o, p, it) : 0
+    }),
+  )
+  let minimum = costs.reduce((a, c) => a + Math.min(...c), 0)
+  let states = new Map<number, Item[]>([[0, []]])
+  for (const [index, opts] of choices.entries()) {
+    const next = new Map<number, Item[]>()
+    minimum -= Math.min(...costs[index])
+    let above = Infinity
+    for (const [total, seq] of states) {
+      for (let j = 0; j < opts.length; j++) {
+        const sum = total + costs[index][j]
+        if (sum + minimum >= p.budget) {
+          if (sum < above) {
+            next.delete(above)
+            above = sum
+          }
+          if (!next.has(above)) next.set(above, [...seq, opts[j]])
+          break
+        }
+        if (!next.has(sum)) next.set(sum, [...seq, opts[j]])
+      }
+    }
+    if (next.size > 4096) {
+      const sorted = [...next.keys()].sort((a, b) => a - b)
+      states = new Map(
+        Array.from({ length: 4096 }, (_, i) => {
+          const k = sorted[Math.round((i * (sorted.length - 1)) / 4095)]
+          return [k, next.get(k)!]
+        }),
+      )
+    } else states = next
   }
-  return selected
+  return [...states].sort(
+    ([a], [b]) => Math.abs(a - p.budget) - Math.abs(b - p.budget) || a - b,
+  )[0][1]
 }
 export function allowed(from: Stage, to: Stage) {
   const choices: Record<Stage, Stage[]> = {

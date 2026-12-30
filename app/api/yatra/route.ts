@@ -1,3 +1,4 @@
+import { fleet, fleetOps } from '../../../lib/fleet'
 import { dispatch, rideActions } from '../../../lib/dispatch'
 import { NextRequest, NextResponse } from 'next/server'
 import { adminUser, login, hasOwner, rotate, ownerStatus, activate } from '../../../lib/access'
@@ -32,7 +33,29 @@ const phone = z.string().regex(/^\+?[1-9][0-9]{7,14}$/)
 const text = z.string().trim().min(1).max(1400)
 const city = z.enum(['gaya', 'bodh'])
 const category = z.enum([...categories, 'package'])
+const point = z.object({ lat: z.number().min(-85).max(85), lng: z.number().min(-180).max(180) })
+const stop = z.object({ name, point })
+const choice = z.object({
+  existingHotel: z.uuid().optional(),
+  rooms: z.number().int().min(1).max(90).optional(),
+  plates: z.number().int().min(1).max(90).optional(),
+  dining: z.enum(['restaurant', 'room', 'pickup']).optional(),
+  time: z.string().max(8).optional(),
+  notes: z.string().max(180).optional(),
+  language: z.string().max(120).optional(),
+  hours: z.number().int().min(1).max(12).optional(),
+  route: z.object({ from: stop, to: stop, returnTrip: z.boolean() }).optional(),
+})
 const offer = z.object({
+  point: point.optional(),
+  restaurant: z.string().max(90).optional(),
+  extraOnly: z.boolean().optional(),
+  hotelId: z.uuid().optional(),
+  roomService: z.boolean().optional(),
+  vehicle: z.enum(['auto', 'cab', 'van', 'erickshaw']).optional(),
+  perKm: number.max(10000).optional(),
+  duration: z.number().int().min(1).max(12).optional(),
+  languages: z.string().max(120).optional(),
   id: z.uuid(),
   city,
   category,
@@ -60,6 +83,7 @@ const plan = z.object({
         category,
         id: z.union([z.uuid(), z.literal('')]),
         name: z.string().max(90),
+        choice: choice.optional(),
         qty: z.number().int().min(1).max(30),
       }),
     )
@@ -128,12 +152,13 @@ export async function POST(req: NextRequest) {
     if (!req.headers.get('content-type')?.startsWith('application/json')) fail(415)
     const origin = req.headers.get('origin')
     if (origin && new URL(origin).host !== req.headers.get('host')) fail(403)
-    if (Number(req.headers.get('content-length')) > 350000) fail(413)
+    if (Number(req.headers.get('content-length')) > 2400000) fail(413)
     const raw = await req.text()
-    if (raw.length > 350000) fail(413)
+    if (raw.length > 2400000) fail(413)
     const data = z.record(z.string(), z.unknown()).parse(JSON.parse(raw))
     const op = z.string().parse(data.action)
 
+    if (raw.length > 350000 && op !== 'updateCatalog') fail(413)
     const username = z.string().trim().min(3).max(96)
     if (op === 'activate') {
       rate(req, 'activate', 5)
@@ -188,6 +213,10 @@ export async function POST(req: NextRequest) {
       !admin
     )
       fail(401)
+    if (fleetOps.includes(op)) {
+      rate(req, 'fleet', 90)
+      return response(await fleet(op, data, admin))
+    }
     if (op === 'rotate') {
       rate(req, 'owner', 6)
       await rotate(
@@ -240,7 +269,7 @@ export async function POST(req: NextRequest) {
           revision: number,
           paused: z.boolean(),
           phone: z.union([phone, z.literal('')]),
-          offers: z.array(offer).max(120),
+          offers: z.array(offer).max(500),
         })
         .parse(data.config)
       const { revision, ...rest } = entry
@@ -286,7 +315,19 @@ export async function POST(req: NextRequest) {
               o.active && o.id === it.id && it.category === o.category && o.city === requested.city,
           )
           if (!o) fail(409)
-          it.name = o.name
+          if (
+            it.choice?.dining === 'room' &&
+            (!o.roomService ||
+              !o.hotelId ||
+              !c.offers.some(
+                (s) => s.id === o.hotelId && s.category === 'stay' && s.city === o.city && s.active,
+              ) ||
+              (!requested.items.some((i) => i.id === o.hotelId && i.category === 'stay') &&
+                (requested.items.some((i) => i.category === 'stay') ||
+                  it.choice.existingHotel !== o.hotelId)))
+          )
+            fail(409)
+          it.name = o.name + (o.category === 'meal' && o.restaurant ? ' · ' + o.restaurant : '')
         }
       }
       const details = z

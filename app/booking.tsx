@@ -1,12 +1,23 @@
 'use client'
 import { useEffect, useState, useRef } from 'react'
 import { DemoCheckout, Receipt } from './payment'
-import { GuestRide, RidePreview } from './ride-view'
+import { DemoMatch } from './matching'
+import { GuestRide } from './ride-view'
 import { includesRide } from '../lib/ride'
 import type { Trip, Saved } from '../lib/model'
 import { request, label, money } from '../lib/model'
 import { TripSummary, Thread } from './ui'
-export function Booking({ saved, h, demo = false }: { saved: Saved; h: number; demo?: boolean }) {
+export function Booking({
+  saved,
+  h,
+  demo = false,
+  orderFood,
+}: {
+  saved: Saved
+  h: number
+  demo?: boolean
+  orderFood?: () => void
+}) {
   const [trip, show] = useState<Trip>(),
     [err, warn] = useState(''),
     [qr, code] = useState(''),
@@ -59,6 +70,11 @@ export function Booking({ saved, h, demo = false }: { saved: Saved; h: number; d
             <h3>{label[trip.status][h]}</h3>
           )}
           <TripSummary p={trip.plan} h={h} />
+          {trip.status === 'confirmed' && orderFood && (
+            <button className="secondary noPrint" onClick={orderFood}>
+              {say('Order from my stay', 'होटल से भोजन मँगाएँ')}
+            </button>
+          )}
           {trip.status === 'confirmed' &&
             saved.key &&
             includesRide(trip) &&
@@ -66,11 +82,18 @@ export function Booking({ saved, h, demo = false }: { saved: Saved; h: number; d
               <details className="noPrint trackPreview">
                 <summary>{say('Track sample ride', 'नमूना सवारी देखें')}</summary>
                 <div className="stack">
-                  <RidePreview h={h} city={trip.plan.city} />
+                  <DemoMatch trip={trip} h={h} />
                 </div>
               </details>
             ) : (
-              <GuestRide id={saved.id} access={saved.key} h={h} />
+              <GuestRide
+                matchable={trip.plan.items.some(
+                  (i) => i.category === 'ride' && !!i.choice?.route && !!i.id,
+                )}
+                id={saved.id}
+                access={saved.key}
+                h={h}
+              />
             ))}
           {demo && trip.status === 'confirmed' && (
             <button className="primary noPrint" onClick={() => act('demoComplete')}>

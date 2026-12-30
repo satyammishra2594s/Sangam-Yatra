@@ -1,4 +1,5 @@
 'use client'
+import { describe, group } from '../lib/travel'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   X,
@@ -66,12 +67,14 @@ export function SymbolIcon({ kind }: { kind: Category | 'package' }) {
 export function Sheet({
   title,
   children,
+  quick,
   onClose,
   onBack,
   h = 0,
 }: {
   title: string
   children: ReactNode
+  quick?: ReactNode
   onClose: () => void
   onBack?: () => void
   h?: number
@@ -110,6 +113,7 @@ export function Sheet({
             <X />
           </button>
         </header>
+        {quick}
         <div className="sheetbody">{children}</div>
       </div>
     </dialog>
@@ -206,18 +210,14 @@ export function People({
   return (
     <>
       <Step
-        title={h ? 'वयस्क' : 'Adults'}
-        value={p.adults}
-        onChange={(adults) => change({ adults })}
-        max={50}
+        title={h ? 'व्यक्ति' : 'People'}
+        value={p.adults + p.children}
+        onChange={(n) => change({ adults: Math.min(50, n), children: Math.max(n - 50, 0) })}
+        max={90}
       />
-      <Step
-        title={h ? 'बच्चे' : 'Children'}
-        value={p.children}
-        min={0}
-        max={40}
-        onChange={(children) => change({ children })}
-      />
+      <small>
+        {h ? 'साथ आने वाले बच्चों को भी गिनें।' : 'Count everyone travelling, including children.'}
+      </small>
     </>
   )
 }
@@ -235,7 +235,7 @@ export function Budget({
   return (
     <>
       <label>
-        {h ? 'कुल बजट (₹)' : 'Total budget (₹)'}
+        {h ? 'अनुमानित बजट (₹)' : 'Approximate budget (₹)'}
         <input
           type="number"
           min="0"
@@ -247,6 +247,11 @@ export function Budget({
           }
         />
       </label>
+      <small>
+        {h
+          ? 'पूरे समूह का अनुमान। थोड़ा ऊपर या नीचे के विकल्प भी दिखेंगे।'
+          : 'For the whole group. We’ll look just above and below your target.'}
+      </small>
       <div className="chips">
         {[...budgets, 0].map((v) => (
           <button
@@ -265,12 +270,16 @@ export function Budget({
 export function TripSummary({ p, h }: { p: Plan; h: number }) {
   return (
     <div className="summary">
-      <b>{label[p.city][h]}</b> · {timeLabel(p, h)} · {p.adults + p.children}{' '}
-      {h ? 'यात्री' : 'guests'}
-      {p.budget ? ' · ' + (h ? 'बजट ' : 'Budget ') + money(p.budget) : ''}
+      <b>{label[p.city][h]}</b> · {timeLabel(p, h)} · {group(p, h)}
+      {p.budget ? ' · ' + (h ? 'लगभग ' : 'Around ') + money(p.budget) : ''}
       <div>
         {p.items
-          .map((it) => (it.name || label[it.category][h]) + (it.qty > 1 ? ' × ' + it.qty : ''))
+          .map(
+            (it) =>
+              (it.name || label[it.category][h]) +
+              (it.qty > 1 ? ' × ' + it.qty : '') +
+              (describe(it, h) ? ' (' + describe(it, h) + ')' : ''),
+          )
           .join(' · ')}
       </div>
     </div>

@@ -47,7 +47,7 @@ For local testing only, copy .env.example to .env.local and set SY_TEST_STORE to
 
 ## Family travel tools
 
-From **My trips → Family itinerary**, choose a plan for either or both cities. This view sorts by arrival, flags overlaps, adds the two budget ceilings when both are set and creates a print-friendly plan. The share sheet excludes enquiry links, keys, chats and contact fields. **Help → Maps & directions** opens Google Maps for a landmark, optionally with a selected starting point. Neither tool requires an account.
+From **My trips → Family itinerary**, choose a plan for either or both cities. This view sorts by arrival, flags overlaps, adds the two approximate budgets when both are set and creates a print-friendly plan. The share sheet excludes enquiry links, keys, chats and contact fields. **Help → Maps & directions** opens Google Maps for a landmark, optionally with a selected starting point. Neither tool requires an account.
 
 ## Ride updates and limits
 
@@ -56,3 +56,15 @@ Assign a driver only to a confirmed ride, with consent. A keypad driver can repo
 Embedded street maps use Leaflet and OpenStreetMap tiles. Tile requests disclose the network address and viewed map area to the tile provider. Follow the [tile policy](https://operations.osmfoundation.org/policies/tiles/) and arrange production map capacity before launch. The timeline works without map tiles.
 
 The private store uses conditional writes and one file per record type, capped at 4 MB each. It is for limited demonstrations and testing. Ongoing GPS writes can exhaust free storage operations and competing edits can require a refresh. Before commercial use move high-volume records to a transactional store, add shared rate limits and retention cleanup, review hosting terms, and test field conditions. Keep real intake paused during demonstrations.
+
+## Planning, food and local rides
+
+Try the interactive planner in **/demo**, or open **/demo#meal**, **/demo#ride**, **/demo#stay** and **/demo#guide**. Enter one count including children. The approximate budget applies to the group. Plans compare combinations on either side of the target and prefer the cheaper tie. Explicit selections stay fixed. To keep large catalogs responsive the matcher limits the set of intermediate totals, so extreme cases may be approximate. Prices without a listing require a quote.
+
+In **Listings**, add a hotel or restaurant and each dish, price and map coordinates. **Add another dish here** reuses the venue. Use the hotel selector to inherit its coordinates and enable room service where supported. Extras such as drinks can be excluded from automatic meal planning. The pilot supports up to 500 listings within the request size limit. The distance order uses straight-line distance from a landmark, the hotel, or an optional browser location. Confirm the guest with hotel staff before delivery. A food request never grants access to a hotel room or authorizes a room charge.
+
+Set vehicle class, seats and fare in Listings. The ride estimate uses straight-line distance multiplied by 1.3, rounded up to the next 0.1 km. A return trip doubles distance and base fare. This is a planning estimate, not street routing or a guaranteed price. Confirm the actual fare and partner payout before accepting a trip. Pickup and drop-off pins are private trip data. Use fictional places during demos.
+
+**Drivers** creates individual 12-hour shift links. Verify each driver and agree rates first. Deliver each link privately. The driver opens it on a smartphone, grants location access and stays on the page. On an owner-confirmed trip with a priced ride and stops, the traveller chooses **Find nearest driver** when ready. The nearest available driver matching city, vehicle class and group size within 10 km has 35 seconds to accept. The traveller page must stay open for retries. Driver availability expires after 75 seconds without a fresh location. Last known points may remain in storage until a subsequent write. On acceptance, use the driver tracking page. For groups needing multiple vehicles, unavailable drivers or keypad phones, use assisted dispatch in Requests. No background push, calls or SMS are sent automatically. Each driver refresh and tracking update uses hosting operations. Check quotas before recruiting a larger fleet.
+
+The active pilot uses private Vercel Blob. For optional older Supabase installations, a database administrator must allow the additional fleet record kind in the existing table check constraint before enabling shifts. No Supabase changes are needed for the Blob pilot.

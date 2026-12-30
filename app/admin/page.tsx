@@ -18,6 +18,7 @@ import {
   generic,
 } from '../../lib/model'
 import { includesRide } from '../../lib/ride'
+import { Drivers } from './drivers'
 import { RideDesk } from './ride-desk'
 import type { Application, Catalog } from '../../lib/store'
 import { Thread, Dates, People, Budget, TripSummary, Mark } from '../ui'
@@ -28,7 +29,14 @@ type Dashboard = {
   apps: (Application & { id: string; version: number })[]
 }
 type Operation = (action: string, body: object) => Promise<boolean>
-const sections = ['Requests', 'Assisted booking', 'Listings', 'Applications', 'Settings'] as const
+const sections = [
+  'Requests',
+  'Assisted booking',
+  'Listings',
+  'Drivers',
+  'Applications',
+  'Settings',
+] as const
 const amountFields = ['received', 'providerCost', 'expenses', 'refund'] as const
 const names = ['Received', 'Provider cost', 'Other expenses', 'Refunded']
 const blank: Offer = {
@@ -93,10 +101,12 @@ function Parts({
 }
 function ListingForm({
   item,
+  offers,
   save,
   cancel,
 }: {
   item: Offer
+  offers: Offer[]
   save: (o: Offer) => Promise<void>
   cancel: () => void
 }) {
@@ -115,9 +125,7 @@ function ListingForm({
       <div className="pair">
         <Destination
           city={o.city}
-          change={(city) =>
-            edit({ city, parts: [], category: 'stay', unit: 'night', individual: 0 })
-          }
+          change={(city) => edit({ ...blank, id: o.id, city, active: false })}
         />
         <label>
           Type
@@ -128,7 +136,22 @@ function ListingForm({
                 category: e.target.value as Offer['category'],
                 parts: [],
                 individual: 0,
-                unit: 'unit',
+                unit:
+                  e.target.value === 'meal'
+                    ? 'person'
+                    : e.target.value === 'stay'
+                      ? 'night'
+                      : e.target.value === 'ride'
+                        ? 'vehicle'
+                        : 'unit',
+                hotelId: undefined,
+                point: undefined,
+                restaurant: undefined,
+                roomService: false,
+                perKm: undefined,
+                vehicle: undefined,
+                duration: undefined,
+                languages: undefined,
               })
             }
           >
@@ -192,9 +215,9 @@ function ListingForm({
           </select>
         </label>
       </div>
-      {['night', 'vehicle'].includes(o.unit) && (
+      {(['night', 'vehicle', 'km'].includes(o.unit) || o.category === 'guide') && (
         <label>
-          Guests per room or vehicle
+          People per room, vehicle or guide
           <input
             type="number"
             min="1"
@@ -204,6 +227,153 @@ function ListingForm({
             onChange={(e) => edit({ capacity: +e.target.value })}
           />
         </label>
+      )}
+      {['stay', 'meal'].includes(o.category) && (
+        <>
+          <label>
+            Restaurant name
+            <input
+              value={o.restaurant || ''}
+              required={o.category === 'meal'}
+              maxLength={90}
+              onChange={(e) => edit({ restaurant: e.target.value })}
+            />
+          </label>
+          {o.category === 'meal' && (
+            <>
+              <label>
+                Hotel serving this dish
+                <select
+                  value={o.hotelId || ''}
+                  onChange={(e) => {
+                    const hotel = offers.find((s) => s.id === e.target.value)
+                    edit({
+                      hotelId: hotel?.id,
+                      restaurant: hotel?.restaurant || hotel?.name || '',
+                      roomService: false,
+                      point: undefined,
+                    })
+                  }}
+                >
+                  <option value="">Independent restaurant</option>
+                  {offers
+                    .filter((s) => s.category === 'stay' && s.city === o.city)
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              {o.hotelId && (
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={!!o.roomService}
+                    onChange={(e) => edit({ roomService: e.target.checked })}
+                  />
+                  Room delivery available
+                </label>
+              )}
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={!!o.extraOnly}
+                  onChange={(e) => edit({ extraOnly: e.target.checked })}
+                />
+                Snack, drink or extra only (exclude from meal plans)
+              </label>
+              <small>
+                Use the dish name and price for one serving. Add another listing for each menu item.
+              </small>
+            </>
+          )}
+          {!o.hotelId && (
+            <>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={!!o.point}
+                  onChange={(e) =>
+                    edit({ point: e.target.checked ? { lat: 0, lng: 0 } : undefined })
+                  }
+                />
+                Show distance from travellers
+              </label>
+              {o.point && (
+                <div className="pair">
+                  {(['lat', 'lng'] as const).map((k) => (
+                    <label key={k}>
+                      {k === 'lat' ? 'Latitude' : 'Longitude'}
+                      <input
+                        required
+                        step="any"
+                        type="number"
+                        min={k === 'lat' ? -85 : -180}
+                        max={k === 'lat' ? 85 : 180}
+                        value={o.point![k] || ''}
+                        onChange={(e) => edit({ point: { ...o.point!, [k]: +e.target.value } })}
+                      />
+                    </label>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </>
+      )}
+      {o.category === 'guide' && (
+        <>
+          <label>
+            Guide languages, separated by commas
+            <input
+              value={o.languages || ''}
+              maxLength={120}
+              onChange={(e) => edit({ languages: e.target.value })}
+            />
+          </label>
+          <label>
+            Hours covered by the listed rate
+            <input
+              type="number"
+              min={1}
+              max={12}
+              required
+              value={o.duration || ''}
+              onChange={(e) => edit({ duration: +e.target.value })}
+            />
+          </label>
+        </>
+      )}
+      {o.category === 'ride' && (
+        <>
+          <label>
+            Vehicle class
+            <select
+              required
+              value={o.vehicle || ''}
+              onChange={(e) => edit({ vehicle: e.target.value as Offer['vehicle'] })}
+            >
+              <option value="">Select vehicle</option>
+              <option value="auto">Auto</option>
+              <option value="erickshaw">E-rickshaw</option>
+              <option value="cab">Cab</option>
+              <option value="van">Van</option>
+            </select>
+          </label>
+          {o.unit === 'vehicle' && (
+            <label>
+              Extra ₹ per km above base fare
+              <input
+                type="number"
+                min="0"
+                max={10000}
+                value={o.perKm || ''}
+                onChange={(e) => edit({ perKm: +e.target.value })}
+              />
+            </label>
+          )}
+        </>
       )}
       {bundle && (
         <>
@@ -276,7 +446,7 @@ function TripPanel({ r, run }: { r: AdminTrip; run: Operation }) {
         <TripSummary p={r.plan} h={0} />
         {r.status === 'confirmed' && includesRide(r) && <RideDesk trip={r} />}
         <div>
-          {r.plan.adults} adults · {r.plan.children} children · {r.plan.start} to {r.plan.end}
+          {r.plan.adults + r.plan.children} people · {r.plan.start} to {r.plan.end}
           <br />
           {r.traveller && 'For ' + r.traveller + ' · '}
           <a className="text" href={'tel:' + r.contact}>
@@ -703,6 +873,7 @@ export default function Owner() {
               </button>
             </div>
           )}
+          {tab === 'Drivers' && <Drivers />}
           {tab === 'Requests' && (
             <section>
               <div className="stats">
@@ -754,6 +925,7 @@ export default function Owner() {
               {edit ? (
                 <ListingForm
                   item={edit}
+                  offers={config.offers}
                   cancel={reset}
                   save={async (o) => {
                     if (
@@ -766,7 +938,7 @@ export default function Owner() {
                 <>
                   <button
                     className="primary"
-                    disabled={config.offers.length >= 120}
+                    disabled={config.offers.length >= 500}
                     onClick={() => open(blank)}
                   >
                     Add listing or package
@@ -787,6 +959,25 @@ export default function Owner() {
                         <button className="chip" onClick={() => open(o)}>
                           Edit
                         </button>
+                        {o.category === 'meal' && (
+                          <button
+                            className="chip"
+                            disabled={config.offers.length >= 500}
+                            onClick={() =>
+                              open({
+                                ...o,
+                                id: '',
+                                name: '',
+                                price: 0,
+                                info: '',
+                                image: '',
+                                active: false,
+                              })
+                            }
+                          >
+                            Add another dish here
+                          </button>
+                        )}
                         {o.active && (
                           <button
                             className="chip"

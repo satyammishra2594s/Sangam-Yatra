@@ -37,8 +37,8 @@ export function familyText(plans: Plan[], h: number) {
         label[p.city][h],
         p.start ? p.start + ' – ' + p.end : h ? 'तिथि तय नहीं' : 'Dates to decide',
         p.adults + p.children + ' ' + (h ? 'यात्री' : 'travellers'),
-        p.budget ? (h ? 'बजट ' : 'Budget ') + money(p.budget) : '',
-        ...p.items.map((i) => (i.name || label[i.category][h]) + ' × ' + i.qty),
+        p.budget ? (h ? 'लगभग ' : 'Around ') + money(p.budget) : '',
+        ...p.items.map((i) => (i.name || label[i.category][h]) + (i.qty > 1 ? ' × ' + i.qty : '')),
         directions(landmarks[p.city][0][0]),
       ]
         .filter(Boolean)

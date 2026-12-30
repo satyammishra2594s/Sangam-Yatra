@@ -124,6 +124,146 @@ function cityOffers(city: City) {
       'One family kit with rice, sesame seeds, kusha grass and flowers. Confirm the list with your Panda.',
     )
   }
+  const station = city === 'gaya' ? 'Station Road' : 'Bus Stand Road'
+  const centre = city === 'gaya' ? 'Vishnupad Road' : 'Temple Road'
+  const [hall, inn, hotel, auto, cab, thali, breakfast, guide] = offers
+  const points =
+    city === 'gaya'
+      ? [
+          { lat: 24.8027, lng: 85.0014 },
+          { lat: 24.7781, lng: 85.0035 },
+          { lat: 24.7889, lng: 85.0021 },
+        ]
+      : [
+          { lat: 24.6968, lng: 84.9869 },
+          { lat: 24.6954, lng: 84.9909 },
+          { lat: 24.6912, lng: 84.983 },
+        ]
+  Object.assign(hall, { point: points[0], location: station })
+  Object.assign(inn, { restaurant: 'Courtyard Kitchen', point: points[1], location: centre })
+  Object.assign(hotel, {
+    restaurant: 'River View Café',
+    point: points[2],
+    location: city === 'gaya' ? 'Civil Lines' : 'Monastery Road',
+  })
+  Object.assign(auto, {
+    vehicle: 'auto',
+    price: 45,
+    perKm: 16,
+    info: 'Local auto for three. Keypad or GPS updates.',
+  })
+  Object.assign(cab, {
+    vehicle: 'cab',
+    price: 130,
+    perKm: 24,
+    info: 'Air-conditioned cab. Four seats.',
+  })
+  Object.assign(
+    add(
+      'ride',
+      'Electric rickshaw',
+      30,
+      'vehicle',
+      4,
+      'Short neighbourhood rides with space for four.',
+    ),
+    { vehicle: 'erickshaw', perKm: 11 },
+  )
+  Object.assign(
+    add('ride', 'Group van', 200, 'vehicle', 7, 'For families and groups of up to seven.'),
+    { vehicle: 'van', perKm: 29 },
+  )
+  Object.assign(guide, {
+    languages: 'Hindi, English, Magahi',
+    duration: 2,
+    info: 'Heritage sites and local stories. Admission tickets excluded.',
+  })
+  Object.assign(
+    add(
+      'guide',
+      'Temple circuit',
+      350,
+      'unit',
+      5,
+      'Temple visits and local traditions. Entry tickets excluded.',
+    ),
+    { languages: 'Hindi, Bengali', duration: 1 },
+  )
+  Object.assign(
+    add(
+      'guide',
+      'Markets & local food',
+      500,
+      'unit',
+      6,
+      'Explore the old markets with a local guide. Food charged separately.',
+    ),
+    { languages: 'Hindi, English', duration: 2 },
+  )
+  const local = { restaurant: 'Station Bhojanalaya', location: station, point: points[0] }
+  Object.assign(thali, local)
+  Object.assign(breakfast, local)
+  const menus: [Partial<Offer>, [string, number][]][] = [
+    [
+      local,
+      [
+        ['Litti chokha', 85],
+        ['Poori sabzi', 70],
+        ['Masala chai', 20],
+        ['Sattu drink', 35],
+      ],
+    ],
+    [
+      { restaurant: inn.restaurant, hotelId: inn.id, roomService: true },
+      [
+        ['Dal khichdi', 110],
+        ['Paneer & roti', 155],
+        ['Curd rice', 95],
+        ['Jain thali', 145],
+        ['Fruit bowl', 80],
+      ],
+    ],
+    [
+      { restaurant: hotel.restaurant, hotelId: hotel.id, roomService: true },
+      [
+        ['Masala dosa', 125],
+        ['Idli & sambar', 90],
+        ['Veg biryani', 180],
+        ['Dal makhani & naan', 195],
+        ['Kheer', 70],
+      ],
+    ],
+    [
+      {
+        restaurant: 'Magadh Rasoi',
+        location: centre,
+        point: { lat: points[1].lat + 0.0016, lng: points[1].lng - 0.0004 },
+      },
+      [
+        ['Dal, rice & seasonal sabzi', 120],
+        ['Aloo paratha', 80],
+        ['Mushroom curry & roti', 165],
+        ['Vegetable noodles', 135],
+        ['Tilkut', 60],
+      ],
+    ],
+  ]
+  for (const [source, dishes] of menus)
+    for (const [dish, rate] of dishes)
+      Object.assign(
+        add(
+          'meal',
+          dish,
+          rate,
+          'person',
+          1,
+          'One serving. Check ingredients and availability with the kitchen.',
+        ),
+        source,
+      )
+  for (const o of offers)
+    if (o.category === 'meal' && /chai|drink|fruit bowl|kheer|tilkut/i.test(o.name))
+      o.extraOnly = true
   const arrival = add(
     'package',
     'Arrival for two',
@@ -175,7 +315,7 @@ export function priced(plan: Plan): Plan {
     items: plan.items.map((i: Item) => {
       if (i.id) return i
       const offer = sampleOffers.find((o) => o.city === plan.city && o.category === i.category)
-      return offer ? { ...offerItem(offer), qty: i.qty } : i
+      return offer ? { ...offerItem(offer), qty: i.qty, choice: i.choice } : i
     }),
   }
 }
@@ -198,7 +338,8 @@ export function sampleRequest(action: string, input: object) {
   if (action === 'submit') {
     const id = crypto.randomUUID(),
       plan = priced(b.plan)
-    const { lines, total } = estimate(plan, sampleOffers)
+    const { lines, total, complete } = estimate(plan, sampleOffers)
+    if (!complete) throw Error('409')
     const trip: Trip = {
       id,
       version: 1,
