@@ -1,4 +1,4 @@
-import { type City, type Plan, label, money } from './model'
+import { type City, type Plan, label, money, stayDatesOnly } from './model'
 
 export const landmarks: Record<City, string[][]> = {
   gaya: [
@@ -24,6 +24,7 @@ export function directions(destination: string, origin?: string) {
 export function orderedStops(plans: Plan[]) {
   return plans
     .filter((p) => p.items.length)
+    .map((p) => stayDatesOnly(p))
     .sort((a, b) => (a.start || '9999').localeCompare(b.start || '9999'))
 }
 // Share a deliberately small selection of fields. Never serialize the saved request or its key.
@@ -35,7 +36,7 @@ export function familyText(plans: Plan[], h: number) {
     ...stops.map((p) =>
       [
         label[p.city][h],
-        p.start ? p.start + ' – ' + p.end : h ? 'तिथि तय नहीं' : 'Dates to decide',
+        p.start ? (h ? 'ठहरना · ' : 'Stay · ') + p.start + ' – ' + p.end : '',
         p.adults + p.children + ' ' + (h ? 'यात्री' : 'travellers'),
         p.budget ? (h ? 'लगभग ' : 'Around ') + money(p.budget) : '',
         ...p.items.map((i) => (i.name || label[i.category][h]) + (i.qty > 1 ? ' × ' + i.qty : '')),

@@ -146,8 +146,8 @@ export function Booking({
               {!demo && (
                 <p>
                   {say(
-                    'Send any date change or cancellation request below.',
-                    'तारीख बदलने या रद्द करने के लिए नीचे संदेश भेजें।',
+                    'Send any changes or cancellation requests below.',
+                    'बदलाव या रद्द करने के लिए नीचे संदेश भेजें।',
                   )}
                 </p>
               )}

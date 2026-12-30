@@ -6,7 +6,7 @@ A bilingual trip planner for Gaya Ji and Bodh Gaya, with a separate, single-owne
 
 Open **/demo#cart**, choose **Try a sample cart**, then **Purchase → Review purchase → Continue to payment**. UPI is the default. Keep it selected or choose a test card or net banking, then press **Simulate payment**. The optional failure switch demonstrates retry. All amounts, providers and reviews here are fictional. No payment service, bank credentials or real booking API is involved. Use **Track sample ride** after checkout or open **/demo#tracking** to play a sample journey in GPS or keypad mode. Show the receipt, finish the trip and leave a review. **Restart** clears demo data in this tab.
 
-The main cart has a **Purchase · Demo only** shortcut. It maps services to example rates and sample dates in the demo. It leaves the original plan intact. Direct enquiries and provider applications start paused in production.
+The main cart has a **Purchase · Demo only** shortcut. It maps services to example rates and sample accommodation dates in the demo. It leaves the original plan intact. Direct enquiries and provider applications start paused in production.
 
 ## Operating the site
 
@@ -47,7 +47,7 @@ For local testing only, copy .env.example to .env.local and set SY_TEST_STORE to
 
 ## Family travel tools
 
-From **My trips → Family itinerary**, choose a plan for either or both cities. This view sorts by arrival, flags overlaps, adds the two approximate budgets when both are set and creates a print-friendly plan. The share sheet excludes enquiry links, keys, chats and contact fields. **Help → Maps & directions** opens Google Maps for a landmark, optionally with a selected starting point. Neither tool requires an account.
+From **My trips → Family itinerary**, choose a plan for either or both cities. This view sorts stays by check-in, flags overlapping stays, adds the two approximate budgets when both are set and creates a print-friendly plan. The share sheet excludes enquiry links, keys, chats and contact fields. **Help → Maps & directions** opens Google Maps for a landmark, optionally with a selected starting point. Neither tool requires an account.
 
 ## Ride updates and limits
 
@@ -58,6 +58,12 @@ Embedded street maps use Leaflet and OpenStreetMap tiles. Tile requests disclose
 The private store uses conditional writes and one file per record type, capped at 4 MB each. It is for limited demonstrations and testing. Ongoing GPS writes can exhaust free storage operations and competing edits can require a refresh. Before commercial use move high-volume records to a transactional store, add shared rate limits and retention cleanup, review hosting terms, and test field conditions. Keep real intake paused during demonstrations.
 
 ## Planning, food and local rides
+
+Open **/demo#planner** for the flip cards. Gaya Ji offers accommodation, Pinddaan with a Panda, a ride and meals. Bodh Gaya omits Pinddaan. Guides and puja kits are optional extras where available. Save each choice or skip, then use Review to return to any step. Group size and the budget suggestion are available above the cards. Dates only apply to accommodation, including packages containing a stay. Removing the last stay clears the dates. The owner’s assisted booking form follows the same rule.
+
+For an independent ride use **/#local** or **/demo#local**. A local ride keeps the existing cart intact. Unavailable live service leads to a labelled preview. The demo simulates UPI and shows the gross ride fare as an earnings preview after acceptance. No funds move. Use live bookings only with verified partners and agreed rates.
+
+Choose current location, a landmark, a street map pin or Google Maps for each route. Pickup GPS requests a fresh, high-accuracy fix and requires manual correction or a retry if reported uncertainty exceeds 50 m. Google Maps opens externally for place search. Paste a pin link or decimal coordinates and confirm the point. The parser ignores camera positions. For Google short links only, the server requests the fixed short-link host and reads the redirect without following it. Links that omit the coordinates require manual pinning. Opening route directions shares the chosen stops with Google.
 
 Try the interactive planner in **/demo**, or open **/demo#meal**, **/demo#ride**, **/demo#stay** and **/demo#guide**. Enter one count including children. The approximate budget applies to the group. Plans compare combinations on either side of the target and prefer the cheaper tie. Explicit selections stay fixed. To keep large catalogs responsive the matcher limits the set of intermediate totals, so extreme cases may be approximate. Prices without a listing require a quote.
 

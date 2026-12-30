@@ -16,6 +16,8 @@ import {
   label,
   money,
   generic,
+  hasStay,
+  offerItem,
 } from '../../lib/model'
 import { includesRide } from '../../lib/ride'
 import { Drivers } from './drivers'
@@ -438,16 +440,20 @@ function TripPanel({ r, run }: { r: AdminTrip; run: Operation }) {
       <summary>
         {r.ref} · {r.guest} · {label[r.status][0]}
         <small>
-          {label[r.plan.city][0]} · {r.plan.start} · {r.amount ? money(r.amount) : 'Awaiting quote'}{' '}
-          · {r.notes.length} messages
+          {label[r.plan.city][0]} ·{' '}
+          {hasStay(r.plan) && r.plan.start && 'Check-in ' + r.plan.start + ' · '}{' '}
+          {r.amount ? money(r.amount) : 'Awaiting quote'} · {r.notes.length} messages
         </small>
       </summary>
       <div className="stack">
         <TripSummary p={r.plan} h={0} />
         {r.status === 'confirmed' && includesRide(r) && <RideDesk trip={r} />}
         <div>
-          {r.plan.adults + r.plan.children} people · {r.plan.start} to {r.plan.end}
-          <br />
+          {hasStay(r.plan) && r.plan.start && (
+            <div>
+              Stay · {r.plan.start} to {r.plan.end}
+            </div>
+          )}
           {r.traveller && 'For ' + r.traveller + ' · '}
           <a className="text" href={'tel:' + r.contact}>
             {r.contact}
@@ -571,10 +577,13 @@ function Assisted({ submit, config }: { submit: (b: object) => Promise<void>; co
   return (
     <form className="stack block" onSubmit={(e) => submit({ ...values(e), plan: p })}>
       <h2>Plan for a caller</h2>
-      <Destination city={p.city} change={(city) => update({ city, items: [] })} />
-      <Dates p={p} h={0} change={update} />
+      <Destination
+        city={p.city}
+        change={(city) => update({ city, items: [], start: '', end: '' })}
+      />
       <People p={p} h={0} change={update} />
       <Budget budgets={config.budgets} p={p} h={0} change={update} />
+      {hasStay(p, config.offers) && <Dates p={p} h={0} change={update} />}
       <strong>Services requested</strong>
       <Parts
         city={p.city}
@@ -593,7 +602,7 @@ function Assisted({ submit, config }: { submit: (b: object) => Promise<void>; co
               onChange={(e) =>
                 update({
                   items: e.target.checked
-                    ? [...p.items, { id: o.id, name: o.name, category: o.category, qty: 1 }]
+                    ? [...p.items, offerItem(o)]
                     : p.items.filter((i) => i.id !== o.id),
                 })
               }
@@ -705,7 +714,7 @@ export default function Owner() {
             : code === '409'
               ? 'This record changed or the action is unavailable. Refresh before continuing.'
               : code === '400'
-                ? 'Check names, phone, amounts and dates.'
+                ? 'Check names, phone, amounts and any accommodation details.'
                 : code === '429'
                   ? 'Too many attempts. Wait a minute.'
                   : 'Could not connect. Check the database settings and retry.',
@@ -900,7 +909,7 @@ export default function Owner() {
                 <input
                   value={filter}
                   onChange={(e) => query(e.target.value)}
-                  placeholder="Name, phone, driver, plate, reference or date"
+                  placeholder="Name, phone, driver, plate, reference or check-in"
                 />
               </label>
               <p>

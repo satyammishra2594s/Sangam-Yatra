@@ -19,13 +19,15 @@ import {
   places,
   usualRoute,
   km,
+  validRoute,
   near,
   locations,
   lodging,
   group,
 } from '../lib/travel'
-import { distance, type Point } from '../lib/ride'
-import { RideMap } from './ride-map'
+import type { Point } from '../lib/ride'
+import { RidePin } from './ride-pin'
+import { googleRoute, coordinates } from '../lib/google-maps'
 import { Step, Dates, SymbolIcon } from './ui'
 import { directions } from '../lib/itinerary'
 import './services.css'
@@ -39,26 +41,37 @@ type Props = {
   commit: (item: Item, patch?: Partial<Plan>, more?: boolean) => void
   inspect: (o: Offer) => void
   openDemo: () => void
+  mode?: 'step' | 'local'
+  action?: string
+  localRide?: () => void
 }
-function Locate({ h, set }: { h: number; set: (q: Point) => void }) {
+function Locate({ h, set }: { h: number; set: (q: Point, accuracy: number) => void }) {
   const [status, note] = useState('')
+  const [locating, busy] = useState(false)
   function locate() {
-    const fail = () =>
-      note(h ? 'स्थान नहीं मिला। जगह चुनें।' : 'Location unavailable. Choose a landmark instead.')
+    const fail = () => {
+      busy(false)
+      note(h ? 'स्थान नहीं मिला। जगह चुनें।' : 'Location unavailable. Choose a landmark or a pin.')
+    }
     if (!navigator.geolocation) return fail()
+    busy(true)
     note(h ? 'खोज रहे हैं…' : 'Locating…')
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
+        busy(false)
         note('')
-        set({ lat: +coords.latitude.toFixed(5), lng: +coords.longitude.toFixed(5) })
+        set(
+          { lat: +coords.latitude.toFixed(5), lng: +coords.longitude.toFixed(5) },
+          coords.accuracy,
+        )
       },
       fail,
-      { timeout: 9000, maximumAge: 60000 },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     )
   }
   return (
     <>
-      <button type="button" className="text locateBtn" onClick={locate}>
+      <button type="button" className="text locateBtn" disabled={locating} onClick={locate}>
         <LocateFixed size={17} />
         {h ? 'मेरा स्थान इस्तेमाल करें' : 'Use my location'}
       </button>
@@ -81,7 +94,9 @@ function RouteFields({
   route,
   change,
   offers,
+  editing,
 }: {
+  editing: (state: boolean) => void
   h: number
   p: Plan
   route: Route
@@ -89,7 +104,16 @@ function RouteFields({
   offers: Offer[]
 }) {
   const t = (a: string, b: string) => (h ? b : a)
-  const [pick, mark] = useState<'from' | 'to' | null>(null)
+  type Target = {
+    key: 'from' | 'to'
+    mode: 'map' | 'google' | 'gps'
+    gps?: Point & { accuracy: number }
+  }
+  const [pick, setPick] = useState<Target>()
+  function mark(next?: Target) {
+    setPick(next)
+    editing(!!next)
+  }
   const stay = lodging(p, offers)
   const list = [...places[p.city]]
   const seen = new Set(list.map((l) => l.name))
@@ -102,24 +126,32 @@ function RouteFields({
       list.push({ name, point })
     }
   }
-  const custom = (key: 'from' | 'to', point: Point, name: string) =>
-    change({ ...route, [key]: { name, point } })
   return (
     <div className="routeEditor stack">
       {(['from', 'to'] as const).map((key) => {
-        const standard = list.some((x) => x.name === route[key].name)
+        const pickup = key === 'from'
+        const title = pickup ? t('Pickup', 'कहाँ से') : t('Drop-off', 'कहाँ तक')
+        const standard = list.some(
+          (x) =>
+            x.name === route[key].name && coordinates(x.point) === coordinates(route[key].point),
+        )
         return (
-          <div key={key}>
+          <div key={key} className="rideStop">
             <label>
-              {key === 'from' ? t('Pickup', 'कहाँ से') : t('Drop-off', 'कहाँ तक')}
+              <span>
+                <i className={key} />
+                {title}
+              </span>
               <select
+                aria-label={title}
                 value={standard ? route[key].name : ''}
                 onChange={(e) => {
                   const item = list.find((x) => x.name === e.target.value)
                   if (item) {
                     change({ ...route, [key]: item })
-                    mark(null)
-                  } else mark(key)
+                    mark()
+                  } else if (e.target.value)
+                    mark({ key, mode: e.target.value === 'google' ? 'google' : 'map' })
                 }}
               >
                 {!standard && <option value="">{route[key].name}</option>}
@@ -127,16 +159,26 @@ function RouteFields({
                   <option key={x.name}>{x.name}</option>
                 ))}
                 <option value="pin">{t('Choose a point on the map', 'नक्शे से चुनें')}</option>
+                <option value="google">{t('Import Google Maps pin', 'Google Maps से पिन लें')}</option>
               </select>
             </label>
-            <div className="flex">
-              {key === 'from' ? (
-                <Locate h={h} set={(q) => custom(key, q, t('Current position', 'मौजूदा स्थान'))} />
+            {!standard && !route[key].name.includes(coordinates(route[key].point)) && (
+              <small dir="ltr">{coordinates(route[key].point)}</small>
+            )}
+            <div className="stopTools">
+              {pickup ? (
+                <Locate
+                  h={h}
+                  set={(q, accuracy) => mark({ key, mode: 'gps', gps: { ...q, accuracy } })}
+                />
               ) : (
                 <button
                   type="button"
                   className="text"
-                  onClick={() => change({ ...route, from: route.to, to: route.from })}
+                  onClick={() => {
+                    mark()
+                    change({ ...route, from: route.to, to: route.from })
+                  }}
                 >
                   {t('Swap stops', 'जगह बदलें')}
                 </button>
@@ -144,48 +186,53 @@ function RouteFields({
               <button
                 type="button"
                 className="text"
-                onClick={() => mark(pick === key ? null : key)}
+                onClick={() =>
+                  mark(pick?.key === key && pick.mode === 'map' ? undefined : { key, mode: 'map' })
+                }
               >
-                <MapPinned size={16} />{' '}
-                {key === 'from' ? t('Pin pickup', 'पिकअप चुनें') : t('Pin drop', 'मंज़िल चुनें')}
+                <MapPinned size={15} />
+                {pickup ? t('Pin pickup', 'पिकअप चुनें') : t('Pin drop', 'मंज़िल चुनें')}
+              </button>
+              <button
+                type="button"
+                className="text"
+                aria-label={'Google Maps · ' + title}
+                onClick={() =>
+                  mark(
+                    pick?.key === key && pick.mode === 'google'
+                      ? undefined
+                      : { key, mode: 'google' },
+                  )
+                }
+              >
+                Google Maps
               </button>
             </div>
+            {pick?.key === key && (
+              <RidePin
+                key={key + pick.mode + JSON.stringify(pick.gps)}
+                current={route[key]}
+                city={p.city}
+                h={h}
+                pickup={pickup}
+                mode={pick.mode}
+                gps={pick.gps}
+                close={() => mark()}
+                onUse={(place) => {
+                  change({ ...route, [key]: place })
+                  mark()
+                }}
+              />
+            )}
           </div>
         )
       })}
-      {pick && (
-        <>
-          <p>
-            {pick === 'from'
-              ? t('Tap your pickup on the map.', 'नक्शे पर पिकअप चुनें।')
-              : t('Tap your destination on the map.', 'नक्शे पर मंज़िल चुनें।')}
-          </p>
-          <RideMap
-            city={p.city}
-            h={h}
-            pins={[
-              { role: 'pickup', point: route.from.point, title: route.from.name },
-              { role: 'drop', point: route.to.point, title: route.to.name },
-            ]}
-            onPick={(q) => {
-              custom(
-                pick,
-                q,
-                pick === 'from' ? t('Pickup pin', 'पिकअप पिन') : t('Drop pin', 'मंज़िल पिन'),
-              )
-              mark(null)
-            }}
-          />
-          <button type="button" className="text" onClick={() => mark(null)}>
-            {t('Close map', 'नक्शा बंद करें')}
-          </button>
-        </>
-      )}
       <div className="pair">
         {[false, true].map((v) => (
           <button
             type="button"
             className={'chip ' + (route.returnTrip === v ? 'picked' : '')}
+            aria-pressed={route.returnTrip === v}
             key={String(v)}
             onClick={() => change({ ...route, returnTrip: v })}
           >
@@ -193,9 +240,17 @@ function RouteFields({
           </button>
         ))}
       </div>
-      <b>
-        {group(p, h)} · ≈ {km(route).toFixed(1)} km
-      </b>
+      {!pick && validRoute(route) && (
+        <div className="flex">
+          <b aria-live="polite">
+            {group(p, h)} · ≈ {km(route).toFixed(1)} km
+          </b>
+          <a className="text" href={googleRoute(route)} rel="noreferrer" target="_blank">
+            <Navigation size={15} />
+            {t('Check route', 'रास्ता देखें')}
+          </a>
+        </div>
+      )}
       <small>
         {t(
           'Estimated distance uses straight-line distance plus 30%. Roads and final fares may differ. Only submit a pinned route if you want to share it with the ride team.',
@@ -215,6 +270,9 @@ export function ServiceBuilder({
   inspect,
   openDemo,
   hotel,
+  mode,
+  action,
+  localRide,
 }: Props) {
   const t = (a: string, b: string) => (h ? b : a)
   const cat = original.category
@@ -225,7 +283,8 @@ export function ServiceBuilder({
     booked ||
     offers.find((o) => o.id === atHotel && o.category === 'stay' && o.city === p.city && o.active)
   const size = p.adults + p.children
-  const [dates, changeDates] = useState(p)
+  const [stayDates, changeDates] = useState({ start: p.start, end: p.end })
+  const dates = { ...p, ...stayDates }
   const defaults = usualRoute(p.city)
   const [route, setRoute] = useState<Route>(
     () =>
@@ -246,7 +305,7 @@ export function ServiceBuilder({
   const [notice, show] = useState('')
   const merge = (c: Choice) => update((old) => ({ ...old, ...c }))
   useEffect(() => {
-    if (original.id && document.querySelector('.customEditor'))
+    if (!mode && original.id && document.querySelector('.customEditor'))
       document.querySelector('.customEditor')?.scrollIntoView({ block: 'start' })
   }, [])
   const current = all.find((x) => x.id === selected)
@@ -254,7 +313,8 @@ export function ServiceBuilder({
     meal = cat === 'meal',
     guide = cat === 'guide',
     room = cat === 'stay'
-  const valid = !ride || (distance(route.from.point, route.to.point) >= 50 && km(route) <= 200)
+  const [pinOpen, editing] = useState(false)
+  const valid = !ride || (!pinOpen && validRoute(route))
   const eligible = !!(current?.roomService && stay && current.hotelId === stay.id)
   const rooms =
     current?.unit === 'night'
@@ -332,7 +392,11 @@ export function ServiceBuilder({
     commit(value, room ? { start: dates.start, end: dates.end } : undefined, more)
     if (more) {
       document.querySelector('dialog')?.scrollTo({ top: 0 })
-      show(t('Added to cart', 'कार्ट में जोड़ा') + ' · ' + line.name)
+      show(
+        (mode === 'step' ? t('Added to plan', 'योजना में जोड़ा') : t('Added to cart', 'कार्ट में जोड़ा')) +
+          ' · ' +
+          line.name,
+      )
       select('')
       update({})
     }
@@ -345,8 +409,23 @@ export function ServiceBuilder({
   }
   return (
     <div className="stack builder">
-      {ride && <RouteFields p={p} h={h} offers={offers} route={route} change={setRoute} />}
-      {ride && !valid && (
+      {ride && localRide && (
+        <button type="button" className="secondary" onClick={localRide}>
+          {t('Just a ride? Book an auto or Toto', 'सिर्फ़ सवारी चाहिए? ऑटो या टोटो लें')}
+          <ArrowRight size={17} />
+        </button>
+      )}
+      {ride && (
+        <RouteFields
+          p={p}
+          h={h}
+          offers={offers}
+          route={route}
+          change={setRoute}
+          editing={editing}
+        />
+      )}
+      {ride && !pinOpen && !valid && (
         <p role="alert">
           {t(
             'Choose two different local stops at least 50 m apart, within 200 km.',
@@ -464,7 +543,7 @@ export function ServiceBuilder({
           {notice && <b role="status">{notice}</b>}
         </>
       )}
-      {!all.length && (
+      {!all.length && !mode && (
         <div className="summary stack">
           <b>{t('No published options here yet.', 'यहाँ अभी कोई सूची प्रकाशित नहीं हुई है।')}</b>
           {!demo && (
@@ -545,11 +624,13 @@ export function ServiceBuilder({
       {!meal && diningOnly && !options.length && (
         <p>{t('No stay with a published menu here.', 'भोजन सूची वाला होटल उपलब्ध नहीं है।')}</p>
       )}
+      {ride && options.length > 0 && <h3>{t('Choose a vehicle', 'वाहन चुनें')}</h3>}
       {!meal &&
         options.map((o) => (
           <button
             key={o.id}
             className={'servicePick ' + (selected === o.id ? 'isChoice' : '')}
+            disabled={ride && !valid}
             onClick={() => choose(o)}
           >
             {o.image ? (
@@ -559,6 +640,9 @@ export function ServiceBuilder({
             )}
             <span>
               <strong>{o.name}</strong>
+              {ride && o.vehicle === 'erickshaw' && !/toto/i.test(o.name) && (
+                <small>{t('Toto · Electric rickshaw', 'टोटो · ई-रिक्शा')}</small>
+              )}
               <small>
                 {ride
                   ? o.capacity +
@@ -570,6 +654,12 @@ export function ServiceBuilder({
                     ? o.languages || o.info
                     : o.info}
               </small>
+              {room && (
+                <small>
+                  {money(o.price)} {label[o.unit][h]}
+                  {o.unit === 'night' ? ' · ' + o.capacity + t(' per room', ' प्रति कमरा') : ''}
+                </small>
+              )}
               {room && hasMenu(o) && (
                 <small className="hasFood">
                   <Utensils size={14} />
@@ -595,7 +685,7 @@ export function ServiceBuilder({
             </span>
           </button>
         ))}
-      {(!demo || !all.length) && (
+      {mode !== 'local' && (!demo || !all.length) && (
         <button
           className="text"
           onClick={() => {
@@ -619,7 +709,7 @@ export function ServiceBuilder({
         >
           <div className="flex">
             <h3>{current?.name || label[cat][h]}</h3>
-            {current && (
+            {current && !mode && (
               <button className="text" type="button" onClick={() => inspect(current)}>
                 {t('See profile', 'विवरण देखें')}
               </button>
@@ -644,7 +734,9 @@ export function ServiceBuilder({
               <small>
                 {Math.max(1, nights(dates))}{' '}
                 {t(
-                  'night(s) · Change dates above to adjust your stay.',
+                  nights(dates) > 1
+                    ? 'nights · Adjust check-in and check-out above.'
+                    : 'night · Adjust check-in and check-out above.',
                   'रात · ऊपर की तिथियाँ बदलें।',
                 )}
               </small>
@@ -707,18 +799,22 @@ export function ServiceBuilder({
               {Math.ceil(size / current.capacity)} × {current.name}
             </b>
           )}
-          <label>
-            {room
-              ? t('Arrival time', 'आगमन समय')
-              : meal
-                ? t('Meal time', 'भोजन का समय')
-                : t('Pickup / meeting time', 'मिलने का समय')}
-            <input
-              type="time"
-              value={choice.time || ''}
-              onChange={(e) => merge({ time: e.target.value })}
-            />
-          </label>
+          {(!ride || mode !== 'local') && (
+            <label>
+              {room
+                ? t('Arrival time', 'आगमन समय')
+                : meal
+                  ? t('Meal time', 'भोजन का समय')
+                  : ride
+                    ? t('Pickup time (optional)', 'पिकअप समय (वैकल्पिक)')
+                    : t('Meeting time (optional)', 'मिलने का समय (वैकल्पिक)')}
+              <input
+                type="time"
+                value={choice.time || ''}
+                onChange={(e) => merge({ time: e.target.value })}
+              />
+            </label>
+          )}
           <label>
             {meal
               ? t('Dish or dietary preferences', 'व्यंजन या भोजन संबंधी पसंद')
@@ -738,7 +834,7 @@ export function ServiceBuilder({
             className="primary"
             disabled={!valid || (room && !!dates.start && !!dates.end && dates.end < dates.start)}
           >
-            {t('Save to cart', 'कार्ट में रखें')} · {cost ? money(cost) : t('Quote', 'दर पूछें')}
+            {action || t('Save to cart', 'कार्ट में रखें')} · {cost ? money(cost) : t('Quote', 'दर पूछें')}
             <ArrowRight size={18} />
           </button>
           {meal && current && (

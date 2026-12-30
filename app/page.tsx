@@ -1,6 +1,7 @@
 'use client'
 import { ServiceBuilder } from './services'
-import { describe, group, usualRoute } from '../lib/travel'
+import { PlanDeck } from './planner'
+import { describe, group } from '../lib/travel'
 import { usePathname } from 'next/navigation'
 import { demoPlan, demoStorage, resetDemo, sampleOffers, priced } from '../lib/demo'
 import { useState, useEffect, useRef, type MouseEvent, type FormEvent, type ReactNode } from 'react'
@@ -51,7 +52,8 @@ import {
   money,
   request,
   timeLabel,
-  today,
+  hasStay,
+  stayDatesOnly,
   nights,
 } from '../lib/model'
 import {
@@ -75,6 +77,8 @@ type Panel =
   | 'people'
   | 'budget'
   | 'planner'
+  | 'local'
+  | 'rideContact'
   | 'packages'
   | 'category'
   | 'offer'
@@ -134,9 +138,16 @@ export default function Home() {
     [copy, showCopy] = useState(''),
     [selected, select] = useState<Category[]>([]),
     [draft, edit] = useState(initial)
+  const [step, flip] = useState(0)
+  const [rideOrder, setRideOrder] = useState<Plan>()
+  const plannerSteps: Category[] = selected.length
+    ? selected
+    : draft.city === 'gaya'
+      ? ['stay', 'panda', 'ride', 'meal']
+      : ['stay', 'ride', 'meal']
   const alertTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { city, mode, h, trips, favourites } = s
-  const p = s.plans[city],
+  const p = stayDatesOnly(s.plans[city], config.offers),
     count = p.adults + p.children,
     offers = config.offers,
     lines = estimate(p, offers)
@@ -171,6 +182,30 @@ export default function Home() {
   const phone = /^\+?[1-9]\d{7,14}$/.test(config.phone) ? config.phone : ''
   const canSend = config.connected && !config.paused
   const activeOffers = offers.filter((o) => o.city === city)
+  const localPlan = rideOrder?.city === city ? rideOrder : { ...initial, city, adults: 1 }
+  const rideOnly = panel === 'rideContact'
+  const checkout = rideOnly ? localPlan : p
+  const previewRide =
+    !demo && (!canSend || !activeOffers.some((o) => o.category === 'ride' && o.active))
+  const checkoutStay = hasStay(checkout, offers)
+  function openPreview(hash: string, ride?: Plan, customPlan?: Plan) {
+    const prev = JSON.parse(sessionStorage.getItem(demoStorage) || 'null') || {
+      ...base,
+      plans: { gaya: demoPlan('gaya'), bodh: demoPlan('bodh') },
+    }
+    sessionStorage.setItem(
+      demoStorage,
+      JSON.stringify({
+        ...prev,
+        city,
+        h,
+        mode,
+        ...(customPlan ? { plans: { ...prev.plans, [city]: customPlan } } : {}),
+      }),
+    )
+    if (ride) sessionStorage.setItem('sy-preview-ride', JSON.stringify(ride))
+    location.assign('/demo#' + hash)
+  }
   const refresh = () =>
     request<Config>('config')
       .then(settings)
@@ -192,6 +227,18 @@ export default function Home() {
     load(true)
     refresh()
     const hash = location.hash.slice(1)
+    if (hash === 'local') {
+      if (demo) {
+        const ride = sessionStorage.getItem('sy-preview-ride')
+        if (ride) {
+          sessionStorage.removeItem('sy-preview-ride')
+          setRideOrder(JSON.parse(ride))
+          nav(['local', 'rideContact'])
+        }
+      }
+      nav((old) => (old.length ? old : ['local']))
+    }
+    if (hash === 'planner') nav(['planner'])
     if (
       [
         'trips',
@@ -246,14 +293,24 @@ export default function Home() {
       write(false)
     }
   }, [s, loaded])
+  useEffect(() => {
+    if (loaded && location.hash === '#planner' && stack.at(-1) === 'planner') {
+      edit(stayDatesOnly(s.plans[s.city], config.offers))
+    }
+  }, [loaded])
   const latestStack = useRef(stack)
   latestStack.current = stack
+  const stepRef = useRef(step)
+  stepRef.current = step
   const pushedPanel = useRef(false)
   useEffect(() => {
     const pop = () => {
       if (!latestStack.current.length) return
       pushedPanel.current = false
-      nav((old) => old.slice(0, -1))
+      if (latestStack.current.at(-1) === 'planner' && stepRef.current > 0) {
+        flip((i) => Math.max(0, i - 1))
+        nav((old) => [...old])
+      } else nav((old) => old.slice(0, -1))
       error('')
       showCopy('')
     }
@@ -277,7 +334,21 @@ export default function Home() {
     set((old) => ({ ...old, ...a }))
   }
   function change(a: Partial<Plan>) {
-    set((old) => ({ ...old, plans: { ...old.plans, [city]: { ...old.plans[city], ...a } } }))
+    set((old) => {
+      const next = stayDatesOnly({ ...old.plans[city], ...a }, offers)
+      if (
+        demo &&
+        a.items &&
+        hasStay(next, offers) &&
+        !next.start &&
+        !hasStay(old.plans[city], offers)
+      ) {
+        const example = demoPlan(city)
+        next.start = example.start
+        next.end = example.end
+      }
+      return { ...old, plans: { ...old.plans, [city]: next } }
+    })
   }
   const update = (a: Partial<Plan>) => edit((old) => ({ ...old, ...a }))
   function toast(text: string) {
@@ -289,25 +360,21 @@ export default function Home() {
     error('')
     showCopy('')
     if (next && ['dates', 'budget', 'people', 'planner'].includes(next)) {
-      const plan = s.plans[target]
+      const plan = stayDatesOnly(s.plans[target], offers)
       edit(plan)
-      select(
-        plan.items.length
-          ? [
-              ...new Set(
-                plan.items.flatMap((it) =>
-                  it.category === 'package'
-                    ? offers.find((o) => o.id === it.id)?.parts || []
-                    : [it.category],
-                ),
-              ),
-            ]
-          : options(target, h)[2].parts,
-      )
+      if (next === 'planner') {
+        flip(0)
+        select([])
+      }
     }
+    if (next === 'local') setRideOrder(undefined)
     nav((old) => (!next ? [] : root ? [next] : old.at(-1) === next ? old : [...old, next]))
   }
   function back() {
+    if (panel === 'planner' && step > 0) {
+      flip(step - 1)
+      return
+    }
     nav((a) => a.slice(0, -1))
     error('')
     showCopy('')
@@ -386,15 +453,7 @@ export default function Home() {
       change(example)
       return
     }
-    const prev = JSON.parse(sessionStorage.getItem(demoStorage) || 'null') || {
-      ...base,
-      plans: { gaya: demoPlan('gaya'), bodh: demoPlan('bodh') },
-    }
-    sessionStorage.setItem(
-      demoStorage,
-      JSON.stringify({ ...prev, city, h, mode, plans: { ...prev.plans, [city]: example } }),
-    )
-    location.assign('/demo#cart')
+    openPreview('cart', undefined, example)
   }
   function save() {
     if (!p.items.length) return
@@ -407,7 +466,9 @@ export default function Home() {
   function orderText(plan: Plan) {
     return [
       'Sangam Yatra | ' + label[plan.city][h],
-      plan.start ? plan.start + ' / ' + plan.end : '',
+      hasStay(plan, offers) && plan.start
+        ? t('Stay · ', 'ठहरना · ') + plan.start + ' / ' + plan.end
+        : '',
       guestText,
       plan.budget ? t('Around ', 'लगभग ') + money(plan.budget) : '',
       ...plan.items.map((i) => (i.name || label[i.category][h]) + (i.qty > 1 ? ' × ' + i.qty : '')),
@@ -449,14 +510,22 @@ export default function Home() {
             : t('Application received for review', 'आवेदन समीक्षा के लिए मिला'),
         )
       } else {
-        const r = await request<{ trip: Trip; key: string }>('submit', { plan: p, ...data, h })
-        const entry: Saved = { plan: p, at: r.trip.at, id: r.trip.id, key: r.key }
+        const r = await request<{ trip: Trip; key: string }>('submit', {
+          plan: checkout,
+          ...data,
+          h,
+        })
+        const entry: Saved = { plan: r.trip.plan, at: r.trip.at, id: r.trip.id, key: r.key }
         patch({
           trips: [
             entry,
-            ...trips.filter((a) => a.key || JSON.stringify(a.plan) !== JSON.stringify(p)),
+            ...trips.filter(
+              (a) => rideOnly || a.key || JSON.stringify(a.plan) !== JSON.stringify(p),
+            ),
           ],
-          plans: { ...s.plans, [city]: { ...p, items: [] } },
+          plans: rideOnly
+            ? s.plans
+            : { ...s.plans, [city]: { ...p, start: '', end: '', items: [] } },
         })
         track(entry)
         go('track', true)
@@ -464,7 +533,7 @@ export default function Home() {
     } catch (e) {
       error(
         (e as Error).message === '400'
-          ? t('Check dates, name and phone number.', 'तिथि, नाम और फ़ोन जाँचें।')
+          ? t('Check your contact and service details.', 'संपर्क और सेवा का विवरण जाँचें।')
           : t(
               'Could not send. Check the connection and availability. Your plan is unchanged.',
               'अनुरोध नहीं भेजा गया। उपलब्धता और इंटरनेट जाँचें।',
@@ -479,12 +548,14 @@ export default function Home() {
     tracking: t('Ride tracking preview', 'सवारी ट्रैकिंग का उदाहरण'),
     menu: t('Menu', 'मेन्यू'),
     city: t('Select destination', 'गंतव्य चुनें'),
-    dates: t('Travel dates', 'यात्रा की तिथियाँ'),
+    dates: t('Stay dates', 'ठहरने की तिथियाँ'),
+    local: t('Local rides', 'स्थानीय सवारी'),
+    rideContact: t('Review ride', 'सवारी जाँचें'),
     people: t('People', 'व्यक्ति'),
     budget: t('Approx. budget', 'अनुमानित बजट'),
     planner: t('Plan my Yatra', 'यात्रा बनाएं'),
     packages: t('Yatra packages', 'यात्रा पैकेज'),
-    category: label[cat][h],
+    category: cat === 'panda' ? t('Pinddaan · Pandas', 'पिंडदान · पंडा जी') : label[cat][h],
     offer: current?.name || t('Service', 'सेवा'),
     cart: t('Cart', 'कार्ट'),
     help: t('Booking help', 'बुकिंग में सहायता'),
@@ -555,7 +626,10 @@ export default function Home() {
         h={h}
         select={(c) => {
           patch({ city: c })
-          go()
+          if (stack.at(-2) === 'local') {
+            setRideOrder(undefined)
+            back()
+          } else go()
         }}
       />
       <p className="soft">
@@ -716,15 +790,25 @@ export default function Home() {
           </div>
         </header>
         <section className="welcome" aria-label={label[city][h]}>
-          {cityMenu}
+          <div className="cityHeading">
+            {cityMenu}
+            <p>
+              {city === 'gaya'
+                ? t('Pinddaan in Gaya Ji · Visits to Bodh Gaya', 'गया जी में पिंडदान · बोधगया दर्शन')
+                : t(
+                    'Explore Bodh Gaya · Local rides and stays',
+                    'बोधगया दर्शन · स्थानीय सवारी और ठहरना',
+                  )}
+            </p>
+          </div>
         </section>
         {announcement && <p className="announcement glass">{announcement}</p>}
         <section className="planner glass">
-          <button className="field" onClick={() => go('dates')}>
-            <CalendarDays />
+          <button className="field" onClick={() => go('local')}>
+            <SymbolIcon kind="ride" />
             <span>
-              <small>{titles.dates}</small>
-              <strong>{timeLabel(p, h)}</strong>
+              <small>{titles.local}</small>
+              <strong>{t('Auto & Toto', 'ऑटो और टोटो')}</strong>
             </span>
           </button>
           <button className="field" onClick={() => go('people')}>
@@ -755,7 +839,7 @@ export default function Home() {
                 <span className="glass">
                   <SymbolIcon kind={c} />
                 </span>
-                {label[c][h]}
+                {c === 'panda' ? t('Pinddaan', 'पिंडदान') : label[c][h]}
               </button>
             ))}
           </div>
@@ -813,14 +897,20 @@ export default function Home() {
                 <Menu size={15} />
                 {t('Services', 'सेवाएँ')}
               </button>
-              <button onClick={() => go('planner', true)}>
+              <button onClick={() => (panel === 'planner' ? flip(0) : go('planner', true))}>
                 <CalendarDays size={15} />
                 {t('Plan', 'योजना')}
               </button>
-              <button aria-label={t('Open cart', 'कार्ट खोलें')} onClick={() => go('cart', true)}>
-                <ShoppingBag size={15} />
-                {titles.cart} ({p.items.length})
-              </button>
+              {panel === 'planner' ? (
+                <button onClick={() => flip(plannerSteps.length)}>
+                  <ShoppingBag size={15} /> {t('Review', 'जाँचें')} ({draft.items.length})
+                </button>
+              ) : (
+                <button aria-label={t('Open cart', 'कार्ट खोलें')} onClick={() => go('cart', true)}>
+                  <ShoppingBag size={15} />
+                  {titles.cart} ({p.items.length})
+                </button>
+              )}
             </nav>
           }
         >
@@ -878,99 +968,115 @@ export default function Home() {
             />
           )}
           {panel === 'all' &&
+            row(
+              t('Local ride · Auto & Toto', 'स्थानीय सवारी · ऑटो और टोटो'),
+              () => go('local'),
+              <SymbolIcon kind="ride" />,
+            )}
+          {panel === 'all' &&
             services(city).map((c) => (
               <div key={c}>{row(label[c][h], () => browse(c), <SymbolIcon kind={c} />)}</div>
             ))}
-          {(panel === 'dates' ||
-            panel === 'people' ||
-            panel === 'budget' ||
-            panel === 'planner') && (
+          {panel === 'local' && (
+            <>
+              <div className="flex">
+                <strong>
+                  {label[city][h]} · {t('Ride now', 'अभी सवारी लें')}
+                </strong>
+                <button className="text" onClick={() => go('city')}>
+                  {t('Switch city', 'शहर बदलें')}
+                </button>
+              </div>
+              <small>
+                {t(
+                  'For residents and visitors. A Toto is an electric rickshaw. This ride is separate from your cart.',
+                  'स्थानीय लोगों और यात्रियों के लिए। टोटो ई-रिक्शा है। यह सवारी आपके कार्ट से अलग है।',
+                )}
+              </small>
+              {previewRide && (
+                <div className="summary">
+                  {t(
+                    'Local booking is not open yet. Try sample fares and a simulated ride below.',
+                    'स्थानीय बुकिंग अभी बंद है। नीचे नमूना किराये और सवारी का डेमो देखें।',
+                  )}
+                </div>
+              )}
+              <Step
+                title={t('People', 'व्यक्ति')}
+                value={localPlan.adults}
+                max={50}
+                onChange={(adults) => setRideOrder({ ...localPlan, adults })}
+              />
+              <ServiceBuilder
+                key={city + String(previewRide)}
+                p={localPlan}
+                h={h}
+                mode="local"
+                demo={demo || previewRide}
+                offers={previewRide ? sampleOffers : offers}
+                original={localPlan.items[0] || generic('ride')}
+                action={previewRide ? t('Continue in demo', 'डेमो में आगे बढ़ें') : titles.rideContact}
+                openDemo={() => openPreview('local')}
+                inspect={() => {}}
+                commit={(item) => {
+                  const ride = { ...localPlan, items: [item] }
+                  if (previewRide) return openPreview('local', ride)
+                  setRideOrder(ride)
+                  go('rideContact')
+                }}
+              />
+              {row(t('Track a booked ride', 'अपनी सवारी देखें'), () => go('trips'), <MapPin />)}
+            </>
+          )}
+          {panel === 'planner' && (
+            <PlanDeck
+              p={draft}
+              h={h}
+              demo={demo}
+              offers={offers}
+              step={step}
+              flip={flip}
+              edit={edit}
+              budgets={config.budgets}
+              steps={plannerSteps}
+              addStep={(category) => {
+                select([...plannerSteps, category])
+                flip(plannerSteps.length)
+              }}
+              preview={() =>
+                openPreview('planner', undefined, {
+                  ...demoPlan(city),
+                  adults: draft.adults,
+                  children: draft.children,
+                  budget: draft.budget,
+                })
+              }
+              finish={(plan) => {
+                change(plan)
+                go('cart', true)
+              }}
+            />
+          )}
+          {(panel === 'dates' || panel === 'people' || panel === 'budget') && (
             <form
               className="stack"
               onSubmit={(e) => {
                 e.preventDefault()
-                if (panel === 'planner') {
-                  const updated = {
-                    ...draft,
-                    items: selected.flatMap((c) => {
-                      const existing = draft.items.filter((i) => i.category === c)
-                      return existing.length ? existing : [generic(c)]
-                    }),
-                  }
-                  updated.items = match(updated, offers).map((it) => {
-                    const stay = offers.find(
-                      (o) => o.category === 'stay' && updated.items.some((i) => i.id === o.id),
-                    )
-                    return it.category === 'ride' && !it.choice?.route
-                      ? {
-                          ...it,
-                          choice: {
-                            ...it.choice,
-                            route: {
-                              ...usualRoute(city),
-                              ...(stay?.point
-                                ? { to: { name: stay.name, point: stay.point } }
-                                : {}),
-                            },
-                          },
-                        }
-                      : it
-                  })
-                  change(updated)
-                  go('cart', true)
-                } else {
-                  if (draft.items.some((i) => i.suggested)) {
-                    change({ ...draft, items: match(draft, offers) })
-                  } else change(draft)
-                  back()
-                }
+                if (draft.items.some((i) => i.suggested)) {
+                  change({ ...draft, items: match(draft, offers) })
+                } else change(draft)
+                back()
               }}
             >
-              {panel === 'planner' && (
-                <div className="summary">
-                  {label[city][h]} ·{' '}
-                  {t('Choose what you need for this trip.', 'यात्रा के लिए सेवाएँ चुनें।')}
-                </div>
-              )}
-              {(panel === 'dates' || panel === 'planner') && (
+              {panel === 'dates' && hasStay(draft, offers) && (
                 <Dates p={draft} h={h} change={update} />
               )}
-              {(panel === 'people' || panel === 'planner') && (
-                <People p={draft} h={h} change={update} />
-              )}
-              {(panel === 'budget' || panel === 'planner') && (
+              {panel === 'people' && <People p={draft} h={h} change={update} />}
+              {panel === 'budget' && (
                 <Budget budgets={config.budgets} p={draft} h={h} change={update} />
               )}
-              {panel === 'planner' && (
-                <>
-                  <div className="pair">
-                    {services(city).map((c) => (
-                      <label className="check" key={c}>
-                        <input
-                          type="checkbox"
-                          checked={selected.includes(c)}
-                          onChange={() =>
-                            select(
-                              selected.includes(c)
-                                ? selected.filter((x) => x !== c)
-                                : [...selected, c],
-                            )
-                          }
-                        />
-                        {label[c][h]}
-                      </label>
-                    ))}
-                  </div>
-                  <p className="soft">
-                    {t(
-                      'Find a combination close to your budget. You can customise every service in the cart.',
-                      'आपके अनुमानित बजट के आसपास की योजना बनेगी। कार्ट में सेवाएँ बदल सकते हैं।',
-                    )}
-                  </p>
-                </>
-              )}
-              <button className="primary" disabled={panel === 'planner' && !selected.length}>
-                {panel === 'planner' ? t('Build my plan', 'योजना बनाएं') : t('Done', 'हो गया')}
+              <button className="primary">
+                {t('Done', 'हो गया')}
                 <Check size={20} />
               </button>
             </form>
@@ -996,17 +1102,18 @@ export default function Home() {
                     choose(o.id)
                     go('offer')
                   }}
-                  openDemo={() => {
-                    const prev = JSON.parse(sessionStorage.getItem(demoStorage) || 'null') || {
-                      ...base,
-                      plans: { gaya: demoPlan('gaya'), bodh: demoPlan('bodh') },
-                    }
-                    sessionStorage.setItem(demoStorage, JSON.stringify({ ...prev, city, h, mode }))
-                    location.assign('/demo#' + cat)
-                  }}
+                  openDemo={() => openPreview(cat)}
+                  localRide={cat === 'ride' && editing === null ? () => go('local') : undefined}
                 />
               ) : (
-                <p>{desc[cat][h]}</p>
+                <p>
+                  {cat === 'panda'
+                    ? t(
+                        'A Panda is a local priest who helps families perform Pinddaan to honour their ancestors. Extra offerings are voluntary.',
+                        'पंडा जी पूर्वजों के लिए पिंडदान कराने में सहायता करते हैं। अतिरिक्त दक्षिणा स्वैच्छिक है।',
+                      )
+                    : desc[cat][h]}
+                </p>
               )}
               {cat === 'ride' && (
                 <div className="stack">
@@ -1213,9 +1320,11 @@ export default function Home() {
               ) : (
                 <>
                   <div className="chips">
-                    <button className="chip" onClick={() => go('dates')}>
-                      {timeLabel(p, h)}
-                    </button>
+                    {hasStay(p, offers) && (
+                      <button className="chip" onClick={() => go('dates')}>
+                        {t('Stay', 'ठहरना')} · {timeLabel(p, h)}
+                      </button>
+                    )}
                     <button className="chip" onClick={() => go('people')}>
                       {guestText}
                     </button>
@@ -1336,19 +1445,25 @@ export default function Home() {
                           </div>
                         </>
                       ) : (
-                        <Step
-                          title={
-                            it.category === 'kit'
-                              ? t('Kits', 'किट')
-                              : it.category === 'panda'
-                                ? t('Ceremonies', 'पूजा')
-                                : t('Packages', 'पैकेज')
-                          }
-                          value={it.qty}
-                          onChange={(qty) =>
-                            change({ items: p.items.map((n, k) => (k === i ? { ...n, qty } : n)) })
-                          }
-                        />
+                        <>
+                          {' '}
+                          {it.choice?.notes && <small>{it.choice.notes}</small>}{' '}
+                          <Step
+                            title={
+                              it.category === 'kit'
+                                ? t('Kits', 'किट')
+                                : it.category === 'panda'
+                                  ? t('Ceremonies', 'पूजा')
+                                  : t('Packages', 'पैकेज')
+                            }
+                            value={it.qty}
+                            onChange={(qty) =>
+                              change({
+                                items: p.items.map((n, k) => (k === i ? { ...n, qty } : n)),
+                              })
+                            }
+                          />
+                        </>
                       )}
                     </div>
                   ))}
@@ -1413,10 +1528,21 @@ export default function Home() {
               {row(titles.details, () => go('details'))}
             </>
           )}
-          {panel === 'contact' && (
+          {(panel === 'contact' || rideOnly) && (
             <form className="stack" onSubmit={form}>
-              <TripSummary p={p} h={h} />
-              <Dates p={p} h={h} change={change} />
+              <TripSummary p={checkout} h={h} />
+              {rideOnly && (
+                <div className="flex">
+                  <b>
+                    {t('Estimated fare', 'अनुमानित किराया')} ·{' '}
+                    {money(estimate(checkout, offers).total)}
+                  </b>
+                  <button className="text" type="button" onClick={back}>
+                    {t('Edit ride', 'सवारी बदलें')}
+                  </button>
+                </div>
+              )}
+              {checkoutStay && <Dates p={checkout} h={h} change={change} />}
               {contactFields}
               {!demo && (
                 <>
@@ -1429,7 +1555,7 @@ export default function Home() {
                     <input name="traveller" maxLength={90} />
                   </label>
                   <label>
-                    {t('Pickup, check-in or other needs', 'पिकअप, चेक-इन या अन्य ज़रूरतें')}
+                    {t('Other requests (optional)', 'अन्य ज़रूरतें (वैकल्पिक)')}
                     <textarea name="message" maxLength={900} />
                   </label>
                   {policy && (
@@ -1593,6 +1719,12 @@ export default function Home() {
                 {t(
                   'Plans and favourites stay in this browser. If you send an enquiry or an application, the team receives the details you enter. Keep request links private. Never send payment credentials or identity documents in messages.',
                   'योजनाएँ और पसंद इस ब्राउज़र में रहती हैं। अनुरोध या आवेदन भेजने पर दी गई जानकारी टीम को मिलती है। निजी लिंक, भुगतान की जानकारी और पहचान पत्र संदेशों में साझा न करें।',
+                )}
+              </p>
+              <p>
+                {t(
+                  'Location access is optional. Street maps load from OpenStreetMap, which sees the area viewed. Opening directions shares the selected stops with Google Maps. For short links, our server asks Google for the pin.',
+                  'स्थान की अनुमति वैकल्पिक है। नक्शा OpenStreetMap से खुलता है और उसे देखा गया क्षेत्र पता चलता है। रास्ता खोलने पर चुनी जगहें Google Maps को मिलती हैं। छोटे लिंक का पिन पाने के लिए हमारा सर्वर Google से पूछता है।',
                 )}
               </p>
               <h3>{t('Prices and confirmation', 'दर और पुष्टि')}</h3>

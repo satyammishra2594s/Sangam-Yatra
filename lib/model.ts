@@ -39,8 +39,8 @@ export const desc: Record<Category, string[]> = {
     'अपनी भाषा में स्थानीय दर्शन और मठों के लिए गाइड।',
   ],
   ride: [
-    'Station or airport pickup, local rides and return transfers. Include pickup details in your request.',
-    'स्टेशन या एयरपोर्ट पिकअप, स्थानीय सवारी और वापसी। अनुरोध में स्थान लिखें।',
+    'Choose an auto or Toto for a local ride. Set both stops using landmarks, pins or Google Maps.',
+    'स्थानीय सवारी के लिए ऑटो या टोटो चुनें। जगह, पिन या Google Maps से दोनों स्थान तय करें।',
   ],
   meal: [
     'Choose a restaurant, order from your stay or request a dish.',
@@ -81,6 +81,7 @@ export type Item = {
   qty: number
   choice?: Choice
   suggested?: boolean
+  includesStay?: boolean
 }
 export type Plan = {
   city: City
@@ -149,6 +150,21 @@ export type Saved = { id: string; plan: Plan; at: string; key?: string }
 export const money = (n: number) => '₹' + n.toLocaleString('en-IN')
 export const today = () =>
   new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date())
+// Package composition is captured at booking so old receipts survive catalogue edits.
+export function hasStay(p: Plan, offers: Offer[] = []) {
+  return p.items.some(
+    (i) =>
+      i.category === 'stay' ||
+      (i.category === 'package' &&
+        (offers
+          .find((o) => o.id === i.id && o.city === p.city && o.category === 'package')
+          ?.parts.includes('stay') ??
+          i.includesStay)),
+  )
+}
+export function stayDatesOnly(p: Plan, offers: Offer[] = []): Plan {
+  return hasStay(p, offers) || (!p.start && !p.end) ? p : { ...p, start: '', end: '' }
+}
 export const nights = (p: Plan) =>
   p.start && p.end ? Math.max(0, (Date.parse(p.end) - Date.parse(p.start)) / 86400000) : 0
 export const timeLabel = (p: Plan, h = 0) => {
@@ -182,6 +198,7 @@ export function units(o: Offer, p: Plan, qty: number) {
 }
 export const offerItem = (o: Offer): Item => ({
   id: o.id,
+  ...(o.category === 'package' ? { includesStay: o.parts.includes('stay') } : {}),
   name: o.name,
   category: o.category,
   qty: 1,

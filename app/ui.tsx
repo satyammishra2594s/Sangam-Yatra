@@ -19,6 +19,7 @@ import {
   type City,
   today,
   timeLabel,
+  hasStay,
   label,
   type Category,
   type Trip,
@@ -171,7 +172,7 @@ export function Dates({
   return (
     <div className="pair">
       <label>
-        {h ? 'आगमन' : 'Arrival'}
+        {h ? 'चेक-इन' : 'Check-in'}
         <input
           required
           type="date"
@@ -180,12 +181,16 @@ export function Dates({
           value={p.start}
           onChange={(e) => {
             const start = e.target.value
-            change({ start, end: p.end >= start ? p.end : start })
+            const next =
+              start && start < '2099-12-31'
+                ? new Date(Date.parse(start) + 86400000).toISOString().slice(0, 10)
+                : start
+            change({ start, end: start && p.end > start ? p.end : next })
           }}
         />
       </label>
       <label>
-        {h ? 'वापसी' : 'Departure'}
+        {h ? 'चेक-आउट' : 'Check-out'}
         <input
           required
           type="date"
@@ -270,7 +275,13 @@ export function Budget({
 export function TripSummary({ p, h }: { p: Plan; h: number }) {
   return (
     <div className="summary">
-      <b>{label[p.city][h]}</b> · {timeLabel(p, h)} · {group(p, h)}
+      <b>{label[p.city][h]}</b> · {group(p, h)}
+      {hasStay(p) && p.start && (
+        <>
+          {' '}
+          · {h ? 'ठहरना' : 'Stay'} · {timeLabel(p, h)}
+        </>
+      )}
       {p.budget ? ' · ' + (h ? 'लगभग ' : 'Around ') + money(p.budget) : ''}
       <div>
         {p.items

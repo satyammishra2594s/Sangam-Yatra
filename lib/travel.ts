@@ -55,6 +55,9 @@ export function km(route: Route) {
     (route.returnTrip ? 2 : 1)
   )
 }
+export function validRoute(route: Route) {
+  return distance(route.from.point, route.to.point) >= 50 && km(route) <= 200
+}
 export function ridePrice(o: Offer, route: Route, people: number) {
   const factor = route.returnTrip ? 2 : 1
   const vehicles = Math.ceil(people / o.capacity)
@@ -120,7 +123,7 @@ export const vehicleLabel = {
   auto: ['Auto-rickshaw', 'ऑटो रिक्शा'],
   cab: ['Cab', 'कैब'],
   van: ['Van', 'वैन'],
-  erickshaw: ['E-rickshaw', 'ई-रिक्शा'],
+  erickshaw: ['Toto (e-rickshaw)', 'टोटो (ई-रिक्शा)'],
 }
 export function group(p: Plan, h: number) {
   const n = p.adults + p.children

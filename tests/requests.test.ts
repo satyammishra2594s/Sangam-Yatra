@@ -128,6 +128,58 @@ test('owner and pilgrim data, permissions and booking workflow', async (t) => {
     await call('updateCatalog', { config: { ...config, revision: 1, applications: false } }, true)
     await call('apply', {}, false, 409)
   })
+  await t.test(
+    'dates are required only for accommodation and checked against actual package contents',
+    async () => {
+      const send = (plan: object, status = 200) =>
+        call('submit', { ...data, plan, owner: true }, true, status)
+      const basic = { ...initial, start: undefined, end: undefined }
+      await send({ ...basic, items: [generic('stay')] }, 400)
+      await send({ ...data.plan, end: '2098-01-01' }, 400)
+      const bare = await send({
+        ...basic,
+        items: [generic('ride'), generic('meal'), generic('panda')],
+      })
+      assert.equal(bare.trip.plan.start, '')
+      const historical = await send({
+        ...data.plan,
+        start: '2020-10-01',
+        items: [generic('guide')],
+      })
+      assert.equal(historical.trip.plan.end, '')
+      const { config } = await call('dashboard', {}, true)
+      const sample = {
+        id: randomUUID(),
+        category: 'package',
+        city: 'gaya',
+        name: 'Bundle',
+        info: 'Sample bundle',
+        parts: ['stay', 'meal'],
+        price: 80,
+        capacity: 1,
+        unit: 'unit',
+        active: true,
+        location: '',
+        image: '',
+        individual: 0,
+      }
+      const day = { ...sample, id: randomUUID(), parts: ['ride', 'meal'] }
+      await call('updateCatalog', { config: { ...config, offers: [sample, day] } }, true)
+      const item = {
+        id: sample.id,
+        category: 'package',
+        name: 'Bundle',
+        qty: 1,
+        includesStay: false,
+      }
+      await send({ ...basic, items: [item] }, 400)
+      const hotel = await send({ ...data.plan, items: [item] })
+      assert.ok(hotel.trip.plan.items[0].includesStay)
+      const journey = await send({ ...basic, items: [{ ...item, id: day.id, includesStay: true }] })
+      assert.equal(journey.trip.plan.items[0].includesStay, false)
+      assert.equal(journey.trip.plan.end, '')
+    },
+  )
   const { trip, key } = await call('submit', data)
   const id = trip.id
   await t.test(

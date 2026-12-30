@@ -1,7 +1,16 @@
 'use client'
 import { useState } from 'react'
 import { ArrowUpRight, MapPin, Printer, Share2, Plus } from 'lucide-react'
-import { cities, label, money, type City, type Plan, type Saved, type Offer } from '../lib/model'
+import {
+  cities,
+  label,
+  money,
+  hasStay,
+  type City,
+  type Plan,
+  type Saved,
+  type Offer,
+} from '../lib/model'
 import { directions, familyText, landmarks, orderedStops } from '../lib/itinerary'
 import { TripSummary } from './ui'
 
@@ -110,8 +119,8 @@ export function Itinerary({
       <div className="stack noPrint">
         <p>
           {t(
-            'Choose one plan per city from your carts or saved trips. The earliest arrival appears first.',
-            'हर शहर के लिए कार्ट या सहेजी हुई यात्रा चुनें। पहले पहुँचने वाला शहर पहले दिखेगा।',
+            'Choose one plan per city from your carts or saved trips.',
+            'हर शहर के लिए कार्ट या सहेजी हुई यात्रा चुनें।',
           )}
         </p>
         {cities.map((c) => {
@@ -130,8 +139,9 @@ export function Itinerary({
                 <option value="-1">{t('Skip this city', 'शामिल न करें')}</option>
                 {list.map((p, i) => (
                   <option key={i} value={i}>
-                    {i + 1} · {p.start || t('Undated', 'तिथि तय नहीं')} · {p.adults + p.children}{' '}
-                    {t('people', 'व्यक्ति')} · {p.items.length} {t('items', 'सेवाएँ')}
+                    {i + 1} · {hasStay(p) && p.start && p.start + ' · '}
+                    {p.adults + p.children} {t('people', 'व्यक्ति')} · {p.items.length}{' '}
+                    {t('items', 'सेवाएँ')}
                   </option>
                 ))}
               </select>
@@ -158,15 +168,14 @@ export function Itinerary({
             {overlap && (
               <p role="alert">
                 {t(
-                  'Your travel dates overlap. Check both plans.',
-                  'दोनों यात्राओं की तारीखें मिल रही हैं। कृपया जाँचें।',
+                  'Your stays overlap. Check both bookings.',
+                  'दोनों होटलों की तारीखें मिल रही हैं। कृपया जाँचें।',
                 )}
               </p>
             )}
             {stops.map((p) => (
               <article key={p.city} className="block">
                 <TripSummary p={p} h={h} />
-                <b>{p.start ? p.start + ' – ' + p.end : t('Dates to decide', 'तिथि तय नहीं')}</b>
                 {p.items
                   .map((i) => offers.find((o) => o.id === i.id && o.city === p.city))
                   .filter((o) => o?.location)

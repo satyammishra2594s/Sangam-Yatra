@@ -1,9 +1,10 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { Car, Radio } from 'lucide-react'
-import { type Trip, request } from '../lib/model'
+import { type Trip, request, estimate, money } from '../lib/model'
 import { distance } from '../lib/ride'
 import { usualRoute, places } from '../lib/travel'
+import { sampleOffers } from '../lib/demo'
 import { RidePreview } from './ride-view'
 export function NearbyRequest({
   id,
@@ -130,6 +131,7 @@ export function DemoMatch({ trip, h }: { trip: Trip; h: number }) {
     const timer = setTimeout(() => assign(true), 4500)
     return () => clearTimeout(timer)
   }, [index, accepted])
+  const fare = it ? estimate({ ...trip.plan, items: [it] }, sampleOffers).total : 0
   if (!it) return <RidePreview h={h} city={city} />
   return (
     <>
@@ -164,6 +166,19 @@ export function DemoMatch({ trip, h }: { trip: Trip; h: number }) {
             <b>
               {candidate.name} · {(candidate.meters / 1000).toFixed(1)} km
             </b>
+            {accepted && !!fare && (
+              <div className="summary">
+                <b>
+                  {t('Driver earnings preview', 'चालक की आय का डेमो')} · {money(fare)}
+                </b>
+                <small>
+                  {t(
+                    'Gross ride fare before any fees. No money is transferred in this demo.',
+                    'शुल्क से पहले का किराया। डेमो में पैसे नहीं भेजे जाते।',
+                  )}
+                </small>
+              </div>
+            )}
             {!accepted && (
               <>
                 <button className="secondary" onClick={() => assign(true)}>

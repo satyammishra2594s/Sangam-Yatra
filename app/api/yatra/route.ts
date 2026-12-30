@@ -1,3 +1,5 @@
+import { resolveMapShare } from '../../../lib/map-share'
+import { validRoute } from '../../../lib/travel'
 import { fleet, fleetOps } from '../../../lib/fleet'
 import { dispatch, rideActions } from '../../../lib/dispatch'
 import { NextRequest, NextResponse } from 'next/server'
@@ -9,6 +11,8 @@ import {
   allowed,
   categories,
   services,
+  hasStay,
+  type Plan,
   today,
   type AdminTrip,
 } from '../../../lib/model'
@@ -72,8 +76,8 @@ const offer = z.object({
 })
 const plan = z.object({
   city,
-  start: z.iso.date(),
-  end: z.iso.date(),
+  start: z.union([z.literal(''), z.iso.date()]).default(''),
+  end: z.union([z.literal(''), z.iso.date()]).default(''),
   adults: z.number().int().min(1).max(50),
   children: z.number().int().min(0).max(40),
   budget: number,
@@ -82,7 +86,7 @@ const plan = z.object({
       z.object({
         category,
         id: z.union([z.uuid(), z.literal('')]),
-        name: z.string().max(90),
+        name: z.string().max(183),
         choice: choice.optional(),
         qty: z.number().int().min(1).max(30),
       }),
@@ -185,6 +189,12 @@ export async function POST(req: NextRequest) {
         maxAge: op === 'logout' ? 0 : 28800,
       })
       return res
+    }
+    if (op === 'mapPin') {
+      rate(req, 'mapPin', 20)
+      const pin = await resolveMapShare(z.string().max(160).parse(data.url))
+      if (!pin) fail(400)
+      return response(pin)
     }
     if (op === 'config') {
       const offline = {
@@ -300,11 +310,11 @@ export async function POST(req: NextRequest) {
     }
     if (op === 'submit') {
       if (!admin) rate(req, 'new', 6)
-      const requested = plan.parse(data.plan)
-      if (requested.start < today() || requested.end < requested.start) fail(400)
+      const requested: Plan = plan.parse(data.plan)
       const c = await catalog()
       if (c.paused && !(admin && data.owner === true)) fail(409)
       for (const it of requested.items) {
+        if (it.choice?.route && (it.category !== 'ride' || !validRoute(it.choice.route))) fail(400)
         if (!it.id) {
           if (it.category === 'package' || !services(requested.city).includes(it.category))
             fail(400)
@@ -315,6 +325,7 @@ export async function POST(req: NextRequest) {
               o.active && o.id === it.id && it.category === o.category && o.city === requested.city,
           )
           if (!o) fail(409)
+          if (o.category === 'package') it.includesStay = o.parts.includes('stay')
           if (
             it.choice?.dining === 'room' &&
             (!o.roomService ||
@@ -329,6 +340,18 @@ export async function POST(req: NextRequest) {
             fail(409)
           it.name = o.name + (o.category === 'meal' && o.restaurant ? ' · ' + o.restaurant : '')
         }
+      }
+      if (hasStay(requested)) {
+        if (
+          !requested.start ||
+          !requested.end ||
+          requested.start < today() ||
+          requested.end < requested.start
+        )
+          fail(400)
+      } else {
+        requested.start = ''
+        requested.end = ''
       }
       const details = z
         .object({

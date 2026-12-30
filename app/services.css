@@ -158,3 +158,230 @@
     display: none !important;
   }
 }
+.rideStop label span,
+.stopTools,
+.builder a.text {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.rideStop label i {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #659aff;
+  border-radius: 50%;
+}
+.rideStop label i.to {
+  border-color: #aa7cff;
+  border-radius: 2px;
+}
+.stopTools {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 12px;
+  row-gap: 0;
+  margin-top: 5px;
+}
+.stopTools button.text {
+  font-size: 13px;
+  min-height: 35px;
+  gap: 4px;
+}
+.pinEdit {
+  scroll-margin-top: 128px;
+  border-block: 1px solid var(--border);
+  padding: 12px 0;
+  gap: 10px;
+}
+.pinEdit .mapBox {
+  border-radius: 15px;
+}
+.builder .routeEditor {
+  gap: 11px;
+}
+.builder a.text:hover {
+  text-decoration: underline;
+}
+@media (max-width: 480px) {
+  .routeEditor .stopTools button.text {
+    font-size: 12px;
+  }
+  .routeEditor .stopTools {
+    column-gap: 10px;
+  }
+  .routeEditor .stopTools button svg {
+    display: none;
+  }
+  .builder .routeEditor {
+    padding: 12px;
+  }
+}
+.deck {
+  perspective: 1400px;
+  gap: 12px;
+}
+.deckTools,
+.deckTools button,
+.deckHead,
+.deckIcon,
+.deckNav,
+.deckNav button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.deckTools,
+.deckNav {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.deckTools {
+  font-size: 14px;
+  color: var(--accent);
+  font-weight: 650;
+}
+.deckTools button {
+  min-height: 36px;
+}
+.deckProgress {
+  display: flex;
+  gap: 6px;
+}
+.deckProgress span {
+  height: 4px;
+  flex: 1;
+  background: var(--border);
+  border-radius: 5px;
+}
+.deckProgress .past,
+.deckProgress .now {
+  background: var(--accent);
+}
+.deckProgress .past {
+  opacity: 0.48;
+}
+.deckFace {
+  padding: 16px 14px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  box-shadow: 0 8px 25px #05163312;
+  background: linear-gradient(168deg, var(--tint), var(--panel) 260px);
+  min-width: 0;
+  backface-visibility: hidden;
+}
+.deckHead {
+  gap: 13px;
+}
+.deckHead h3 {
+  font-size: 21px;
+  line-height: 1.24;
+  outline: 0;
+  letter-spacing: -0.02em;
+}
+.deckHead small,
+.deckFace .row small {
+  display: block;
+}
+.deckIcon {
+  width: 46px;
+  height: 46px;
+  justify-content: center;
+  background: var(--action);
+  color: var(--hot);
+  border-radius: 15px;
+  flex-shrink: 0;
+}
+.deckNav .chip {
+  margin-left: auto;
+}
+.deckFace .row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .deckFace {
+    animation: turnCard 0.38s cubic-bezier(0.18, 0.75, 0.28, 1) both;
+    transform-origin: 50% 125px;
+  }
+  .deckFace.reverse {
+    --angle: -76deg;
+  }
+  @keyframes turnCard {
+    from {
+      opacity: 0.25;
+      transform: rotateY(var(--angle, 76deg));
+    }
+    to {
+      opacity: 1;
+      transform: rotateY(0);
+    }
+  }
+}
+@media (max-width: 480px) {
+  .deckFace {
+    margin-inline: -7px;
+    padding: 13px 10px;
+  }
+  .deckFace .servicePick {
+    padding: 10px;
+    gap: 8px;
+  }
+  .deckFace .servicePick > svg {
+    width: 20px;
+  }
+  .deckHead h3 {
+    font-size: 19px;
+  }
+}
+.cityHeading p {
+  margin-top: 4px;
+  color: white;
+  font-size: clamp(14px, 1.5vw, 20px);
+  font-weight: 550;
+  line-height: 1.4;
+  text-shadow:
+    0 1px 6px #001030,
+    0 1px 12px #001030;
+}
+@media (max-width: 380px) {
+  .cityHeading p {
+    font-size: 12px;
+  }
+}
+
+.deckFace .servicePick .pickPrice {
+  white-space: nowrap;
+}
+.deckFace .servicePick strong {
+  display: block;
+  line-height: 1.3;
+}
+.deckFace .servicePick small {
+  display: block;
+  margin-top: 5px;
+}
+@media (min-width: 350px) and (max-width: 900px) {
+  .mast .language {
+    display: flex;
+    padding: 8px 2px;
+    font-size: 14px;
+    min-height: 40px;
+  }
+  .mast .language svg {
+    display: none;
+  }
+  .mast .tools {
+    gap: 7px;
+  }
+}
+@media (max-width: 380px) {
+  .mast .brand {
+    font-size: 20px;
+  }
+  .mast .language {
+    font-size: 13px;
+  }
+  .mast .tools {
+    gap: 6px;
+  }
+}

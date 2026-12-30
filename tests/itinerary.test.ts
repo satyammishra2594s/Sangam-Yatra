@@ -13,13 +13,13 @@ test('family itinerary is chronological, bilingual and excludes private fields',
   const first = {
     ...initial,
     city: 'bodh' as const,
-    items: [generic('guide')],
+    items: [generic('stay'), generic('guide')],
     start: '2030-04-01',
     end: '2030-04-02',
     key: 'private-key',
     contact: 'should not be shown',
   }
-  const last = { ...initial, items: [generic('ride')], start: '2030-04-02', end: '2030-04-03' }
+  const last = { ...initial, items: [generic('ride')] }
   const plans = [last, first, initial]
   assert.deepEqual(orderedStops(plans), [first, last])
   assert.ok(familyText(plans, 1).includes('गाइड'))

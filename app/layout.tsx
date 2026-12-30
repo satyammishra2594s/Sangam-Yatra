@@ -6,7 +6,7 @@ import type { Metadata, Viewport } from 'next'
 export const metadata: Metadata = {
   title: 'Sangam Yatra | Gaya Ji & Bodh Gaya',
   description:
-    'Plan a pilgrimage to Gaya Ji or Bodh Gaya. Compare stays, rides, meals, local guides and Pind Daan arrangements in one place.',
+    'Plan Pinddaan in Gaya Ji or a visit to Bodh Gaya. Compare stays and meals, or book a local auto or Toto.',
 }
 export const viewport: Viewport = {
   width: 'device-width',

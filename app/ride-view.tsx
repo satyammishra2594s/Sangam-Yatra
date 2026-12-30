@@ -15,6 +15,7 @@ import {
 } from '../lib/ride'
 import type { Route } from '../lib/travel'
 import { NearbyRequest } from './matching'
+import { googleSearch, coordinates } from '../lib/google-maps'
 import { RideMap } from './ride-map'
 import './rides.css'
 
@@ -258,11 +259,33 @@ export function RideCard({
         <div className="rideRoute">
           <div>
             <i />
-            {r.pickup}
+            {r.pickupPin ? (
+              <a
+                className="text"
+                href={googleSearch(coordinates(r.pickupPin))}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {r.pickup} ↗
+              </a>
+            ) : (
+              r.pickup
+            )}
           </div>
           <div>
             <i />
-            {r.drop}
+            {r.dropPin ? (
+              <a
+                className="text"
+                href={googleSearch(coordinates(r.dropPin))}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {r.drop} ↗
+              </a>
+            ) : (
+              r.drop
+            )}
           </div>
         </div>
         <ol className="rideSteps">

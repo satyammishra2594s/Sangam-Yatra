@@ -148,7 +148,13 @@ export function RideMap({ pins, city, h, onPick }: Props) {
       )}
       {failed && (
         <div className="mapWarning">
-          {h ? 'नक्शा लोड नहीं हुआ। नीचे स्थिति देखें।' : 'Map tiles unavailable. Check the update below.'}
+          {onPick
+            ? h
+              ? 'नक्शा नहीं खुला। Google Maps या निर्देशांक इस्तेमाल करें।'
+              : 'Map unavailable. Use Google Maps or coordinates.'
+            : h
+              ? 'नक्शा लोड नहीं हुआ। नीचे स्थिति देखें।'
+              : 'Map tiles unavailable. Check the update below.'}
         </div>
       )}
     </div>

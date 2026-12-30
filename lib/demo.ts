@@ -2,6 +2,7 @@ import {
   cities,
   empty,
   estimate,
+  stayDatesOnly,
   initial,
   label,
   money,
@@ -67,7 +68,7 @@ function cityOffers(city: City) {
   )
   add(
     'ride',
-    'Station auto-rickshaw',
+    'Local auto-rickshaw',
     180,
     'vehicle',
     3,
@@ -161,7 +162,7 @@ function cityOffers(city: City) {
   Object.assign(
     add(
       'ride',
-      'Electric rickshaw',
+      'Toto · Electric rickshaw',
       30,
       'vehicle',
       4,
@@ -310,14 +311,17 @@ export function demoPlan(city: City): Plan {
   }
 }
 export function priced(plan: Plan): Plan {
-  return {
-    ...plan,
-    items: plan.items.map((i: Item) => {
-      if (i.id) return i
-      const offer = sampleOffers.find((o) => o.city === plan.city && o.category === i.category)
-      return offer ? { ...offerItem(offer), qty: i.qty, choice: i.choice } : i
-    }),
-  }
+  return stayDatesOnly(
+    {
+      ...plan,
+      items: plan.items.map((i: Item) => {
+        if (i.id) return i
+        const offer = sampleOffers.find((o) => o.city === plan.city && o.category === i.category)
+        return offer ? { ...offerItem(offer), qty: i.qty, choice: i.choice } : i
+      }),
+    },
+    sampleOffers,
+  )
 }
 // Strictly tab-local. Contact, application and payment fields never go to a server.
 type SampleBody = {
