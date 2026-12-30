@@ -22,10 +22,7 @@ export const configId = '00000000-0000-4000-8000-000000000001'
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY
 const local = process.env.SY_TEST_STORE === 'fictional-only' && !process.env.VERCEL && !url && !key
-const privatePilot =
-  process.env.VERCEL_ENV === 'production' &&
-  !!process.env.BLOB_STORE_ID &&
-  !!process.env.VERCEL_OIDC_TOKEN
+const privatePilot = process.env.VERCEL_ENV === 'production' && !!process.env.BLOB_STORE_ID
 const folder = join(process.cwd(), '.local-data')
 const filename = join(folder, 'test.json')
 export const ready = () => Boolean(local || privatePilot || (url?.startsWith('https://') && key))

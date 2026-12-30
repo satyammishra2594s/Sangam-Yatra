@@ -4,7 +4,7 @@ A bilingual trip planner for Gaya Ji and Bodh Gaya, with a separate, single-owne
 
 ## Client walkthrough
 
-Open **/demo#cart**, choose **Try a sample cart**, then **Purchase → Review purchase → Continue to payment**. Pick UPI, a test card or net banking and choose **Simulate payment**. The optional failure switch demonstrates retry. All amounts, providers and reviews here are fictional. No payment service, bank credentials or real booking API is involved. Use **Track sample ride** after checkout or open **/demo#tracking** to play a sample journey in GPS or keypad mode. Show the receipt, finish the trip and leave a review. **Restart** clears demo data in this tab.
+Open **/demo#cart**, choose **Try a sample cart**, then **Purchase → Review purchase → Continue to payment**. UPI is the default. Keep it selected or choose a test card or net banking, then press **Simulate payment**. The optional failure switch demonstrates retry. All amounts, providers and reviews here are fictional. No payment service, bank credentials or real booking API is involved. Use **Track sample ride** after checkout or open **/demo#tracking** to play a sample journey in GPS or keypad mode. Show the receipt, finish the trip and leave a review. **Restart** clears demo data in this tab.
 
 The main cart has a **Purchase · Demo only** shortcut. It maps services to example rates and sample dates in the demo. It leaves the original plan intact. Direct enquiries and provider applications start paused in production.
 

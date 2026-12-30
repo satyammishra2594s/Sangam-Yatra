@@ -41,7 +41,7 @@ export function DemoCheckout({
   h: number
   act: (a: string, b?: object) => Promise<boolean>
 }) {
-  const [choice, pick] = useState(0)
+  const [choice, pick] = useState('UPI')
   const [stage, set] = useState<'review' | 'pay' | 'processing' | 'failed'>('review')
   const [fail, simulate] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -52,7 +52,7 @@ export function DemoCheckout({
     },
     [],
   )
-  const method = methods[choice]
+  const method = methods.find((m) => m.id === choice) ?? methods[0]
   function pay() {
     if (timer.current) return
     set('processing')
@@ -101,19 +101,20 @@ export function DemoCheckout({
             <b>{t('Sample total', 'नमूना राशि')}</b>
             <h3>{money(trip.amount)}</h3>
           </div>
-          {methods.map(({ id, title, hint, Icon }, i) => (
+          {methods.map(({ id, title, hint, Icon }) => (
             <button
               key={id}
-              className={'paymentOption ' + (choice === i ? 'picked' : '')}
-              aria-pressed={choice === i}
-              onClick={() => pick(i)}
+              className={'paymentOption ' + (choice === id ? 'picked' : '')}
+              aria-pressed={choice === id}
+              onClick={() => pick(id)}
             >
               <Icon />
               <span>
                 <b>{title[h]}</b>
+                {id === 'UPI' && <span className="preferredPay">{t('Preferred', 'पहली पसंद')}</span>}
                 <small>{hint[h]}</small>
               </span>
-              {choice === i && <CircleCheck size={19} />}
+              {choice === id && <CircleCheck size={19} />}
             </button>
           ))}
           <div className="paymentNote">
@@ -124,7 +125,8 @@ export function DemoCheckout({
             )}
           </div>
           <button className="primary" onClick={pay}>
-            {t('Simulate payment', 'डेमो भुगतान')} · {money(trip.amount)}
+            {t('Simulate payment', 'डेमो भुगतान')} ·{' '}
+            {method.id === 'UPI' ? t('UPI', 'यूपीआई') : method.id} · {money(trip.amount)}
           </button>
           <button className="text" onClick={() => set('review')}>
             {t('Back to summary', 'विवरण पर वापस जाएँ')}
