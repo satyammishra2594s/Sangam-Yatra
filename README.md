@@ -38,3 +38,7 @@ Owner cookies are HttpOnly, same-site and expire after eight hours. An updated p
 Use Node 22, then run `npm ci`, `npm run typecheck`, `npm test` and `npm run build`. Run `npm run dev` for development or `npm start` after building.
 
 For local testing only, copy .env.example to .env.local and set SY_TEST_STORE to `fictional-only` with a disposable local owner password. Leave both Supabase variables empty. This uses an ignored, single-process JSON file in .local-data and is disabled on Vercel. Use only fictional data and bind to localhost. The automated tests use a separate temporary directory.
+
+## Family travel tools
+
+From **My trips → Family itinerary**, choose a plan for either or both cities. This view sorts by arrival, flags overlaps, adds the two budget ceilings when both are set and creates a print-friendly plan. The share sheet excludes enquiry links, keys, chats and contact fields. **Help → Maps & directions** opens Google Maps for a landmark, optionally with a selected starting point. Neither tool requires an account.

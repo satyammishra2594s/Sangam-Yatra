@@ -1,0 +1,48 @@
+import { type City, type Plan, label, money } from './model'
+
+export const landmarks: Record<City, string[][]> = {
+  gaya: [
+    ['Gaya Junction railway station', 'गया जंक्शन रेलवे स्टेशन'],
+    ['Vishnupad Temple, Gaya', 'विष्णुपद मंदिर, गया'],
+    ['Devghat, Falgu River, Gaya', 'देवघाट, फल्गु नदी, गया'],
+    ['Akshayavat, Gaya', 'अक्षयवट, गया'],
+  ],
+  bodh: [
+    ['Mahabodhi Temple, Bodh Gaya', 'महाबोधि मंदिर, बोधगया'],
+    ['Great Buddha Statue, Bodh Gaya', 'विशाल बुद्ध प्रतिमा, बोधगया'],
+    ['Thai Monastery, Bodh Gaya', 'थाई मठ, बोधगया'],
+    ['Gaya International Airport', 'गया अंतरराष्ट्रीय हवाई अड्डा'],
+  ],
+}
+export function directions(destination: string, origin?: string) {
+  const url = new URL('https://www.google.com/maps/dir/')
+  url.searchParams.set('api', '1')
+  url.searchParams.set('destination', destination + ', Bihar, India')
+  if (origin) url.searchParams.set('origin', origin + ', Bihar, India')
+  return url.href
+}
+export function orderedStops(plans: Plan[]) {
+  return plans
+    .filter((p) => p.items.length)
+    .sort((a, b) => (a.start || '9999').localeCompare(b.start || '9999'))
+}
+// Share a deliberately small selection of fields. Never serialize the saved request or its key.
+export function familyText(plans: Plan[], h: number) {
+  const stops = orderedStops(plans)
+  return [
+    'Sangam Yatra',
+    h ? 'यात्रा योजना • बुकिंग की पुष्टि नहीं' : 'Travel plan • No booking confirmation',
+    ...stops.map((p) =>
+      [
+        label[p.city][h],
+        p.start ? p.start + ' – ' + p.end : h ? 'तिथि तय नहीं' : 'Dates to decide',
+        p.adults + p.children + ' ' + (h ? 'यात्री' : 'travellers'),
+        p.budget ? (h ? 'बजट ' : 'Budget ') + money(p.budget) : '',
+        ...p.items.map((i) => (i.name || label[i.category][h]) + ' × ' + i.qty),
+        directions(landmarks[p.city][0][0]),
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    ),
+  ].join('\n\n')
+}

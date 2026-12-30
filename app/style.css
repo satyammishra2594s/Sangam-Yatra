@@ -1373,3 +1373,46 @@ textarea {
     font-size: 36px;
   }
 }
+.maplink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  min-height: 32px;
+  font-weight: 600;
+}
+.maplink:hover {
+  text-decoration: underline;
+}
+@media print {
+  html,
+  body,
+  .site,
+  .sheet,
+  .sheetbody,
+  dialog[open] {
+    height: auto !important;
+    overflow: visible !important;
+    max-height: none !important;
+    margin: 0 !important;
+    position: static !important;
+    color-scheme: light !important;
+    background: white !important;
+  }
+  .routeSheet,
+  .routeSheet small,
+  .routeSheet .maplink,
+  .routeSheet .row {
+    color: #10244a !important;
+  }
+  .routeSheet article {
+    break-inside: avoid;
+    border: 1px solid #bdd0e3;
+  }
+  .routeSheet .maplink {
+    min-height: 16px;
+  }
+  .routeSheet .maplink svg {
+    display: none;
+  }
+}

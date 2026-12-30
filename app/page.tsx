@@ -61,6 +61,7 @@ import {
   TripSummary,
   CityButtons,
 } from './ui'
+import { Itinerary, Directions } from './itinerary'
 import { Booking } from './booking'
 type Panel =
   | 'menu'
@@ -81,6 +82,7 @@ type Panel =
   | 'track'
   | 'compare'
   | 'details'
+  | 'directions'
   | 'privacy'
   | 'all'
 type Store = {
@@ -170,7 +172,11 @@ export default function Home() {
     load(true)
     refresh()
     const hash = location.hash.slice(1)
-    if (['trips', 'cart', 'help', 'packages', 'privacy', 'menu'].includes(hash))
+    if (
+      ['trips', 'cart', 'help', 'packages', 'privacy', 'menu', 'details', 'directions'].includes(
+        hash,
+      )
+    )
       nav([hash as Panel])
     const token = /^trip=([a-f0-9-]{36})\.([a-f0-9]{64})$/.exec(hash)
     if (token) {
@@ -220,23 +226,24 @@ export default function Home() {
     if (alertTimer.current) clearTimeout(alertTimer.current)
     alertTimer.current = setTimeout(() => notice(''), 3300)
   }
-  function go(next?: Panel, root = false) {
+  function go(next?: Panel, root = false, target: City = city) {
     error('')
     showCopy('')
     if (next && ['dates', 'budget', 'people', 'planner'].includes(next)) {
-      edit(p)
+      const plan = s.plans[target]
+      edit(plan)
       select(
-        p.items.length
+        plan.items.length
           ? [
               ...new Set(
-                p.items.flatMap((it) =>
+                plan.items.flatMap((it) =>
                   it.category === 'package'
                     ? offers.find((o) => o.id === it.id)?.parts || []
                     : [it.category],
                 ),
               ),
             ]
-          : options(city, h)[2].parts,
+          : options(target, h)[2].parts,
       )
     }
     nav((old) => (!next ? [] : root ? [next] : old.at(-1) === next ? old : [...old, next]))
@@ -355,7 +362,8 @@ export default function Home() {
     contact: t('Request a quote', 'कीमत पूछें'),
     track: t('Trip details', 'यात्रा विवरण'),
     compare: t('Compare', 'तुलना करें'),
-    details: t('Your itinerary', 'आपकी यात्रा'),
+    details: t('Family itinerary', 'परिवार की यात्रा'),
+    directions: t('Maps & directions', 'नक्शे और रास्ते'),
     privacy: t('Privacy & terms', 'गोपनीयता व शर्तें'),
     all: t('All services', 'सभी सेवाएँ'),
   }
@@ -643,13 +651,34 @@ export default function Home() {
               {row(titles.all, () => go('all'), <ShoppingBag />)}
               {row(titles.packages, () => go('packages'))}
               {row(titles.saved, () => go('saved'), <Heart />)}
+              {row(titles.details, () => go('details'))}
+              {row(titles.directions, () => go('directions'), <MapPin />)}
               {row(titles.trips, () => go('trips'))}
               {row(titles.help, () => go('help'))}
               {row(titles.apply, () => go('apply'))}
               {row(titles.privacy, () => go('privacy'))}
             </>
           )}
-          {panel === 'city' && citySwitch}
+          {panel === 'city' && (
+            <>
+              {citySwitch}
+              {row(titles.details, () => go('details'))}
+            </>
+          )}
+          {panel === 'directions' && <Directions city={city} h={h} />}
+          {panel === 'details' && (
+            <Itinerary
+              h={h}
+              carts={s.plans}
+              trips={trips}
+              offers={offers}
+              maps={() => go('directions')}
+              plan={(c) => {
+                patch({ city: c })
+                go('planner', true, c)
+              }}
+            />
+          )}
           {panel === 'all' &&
             services(city).map((c) => (
               <div key={c}>{row(label[c][h], () => browse(c), <SymbolIcon kind={c} />)}</div>
@@ -991,6 +1020,7 @@ export default function Home() {
                 </>
               )}
               {row(t('Add a service', 'सेवा जोड़ें'), () => go('all'))}
+              {row(titles.details, () => go('details'))}
             </>
           )}
           {panel === 'contact' && (
@@ -1040,6 +1070,7 @@ export default function Home() {
                   'इस ब्राउज़र में सहेजा गया है। डेटा हटाने से यहाँ पहुँच खत्म होगी।',
                 )}
               </p>
+              {row(titles.details, () => go('details'), <MapPin />)}
               {!trips.length && (
                 <p>{t('No saved plans or requests yet.', 'अभी कोई योजना या अनुरोध नहीं है।')}</p>
               )}
@@ -1115,6 +1146,7 @@ export default function Home() {
               ) : (
                 <div className="summary">{noService}</div>
               )}
+              {row(titles.directions, () => go('directions'), <MapPin />)}
               {row(titles.trips, () => go('trips'), <MessageCircle />)}
               {row(titles.cart, () => go('cart'), <ShoppingBag />)}
               {row(titles.privacy, () => go('privacy'))}
