@@ -2,7 +2,12 @@ import { preferences, type AdminTrip, type Offer } from './model'
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-export type RecordTrip = Omit<AdminTrip, 'id' | 'version'> & { tokenHash: string }
+import type { Dispatch } from './dispatch'
+export type RecordTrip = Omit<AdminTrip, 'id' | 'version'> & {
+  tokenHash: string
+  bookingRevision?: number
+  dispatch?: Dispatch
+}
 export type Catalog = typeof preferences & { offers: Offer[]; paused: boolean; phone: string }
 export type Application = {
   decision?: 'shortlisted' | 'declined' | 'pending'
@@ -17,9 +22,13 @@ export const configId = '00000000-0000-4000-8000-000000000001'
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY
 const local = process.env.SY_TEST_STORE === 'fictional-only' && !process.env.VERCEL && !url && !key
+const privatePilot =
+  process.env.VERCEL_ENV === 'production' &&
+  !!process.env.BLOB_STORE_ID &&
+  !!process.env.VERCEL_OIDC_TOKEN
 const folder = join(process.cwd(), '.local-data')
 const filename = join(folder, 'test.json')
-export const ready = () => Boolean(local || (url?.startsWith('https://') && key))
+export const ready = () => Boolean(local || privatePilot || (url?.startsWith('https://') && key))
 export class ApiError extends Error {
   constructor(public status: number) {
     super(String(status))
@@ -33,6 +42,14 @@ export async function rows<T>(
   offset = 0,
 ): Promise<Row<T>[]> {
   if (!ready()) throw new ApiError(503)
+  if (privatePilot) {
+    const { privateRows, Conflict } = await import('./private-store')
+    try {
+      return await privateRows(kind, id, payload, revision, offset)
+    } catch (e) {
+      throw new ApiError(e instanceof Conflict ? 409 : 503)
+    }
+  }
   const method = payload ? (revision ? 'PATCH' : 'POST') : 'GET'
   if (local) {
     const data: Row<T>[] = existsSync(filename) ? JSON.parse(readFileSync(filename, 'utf8')) : []
@@ -85,7 +102,8 @@ export async function catalog() {
         ...preferences,
         offers: [] as Offer[],
         phone: process.env.SY_SUPPORT_PHONE ?? '',
-        paused: false,
+        paused: !local,
+        applications: local,
         revision: 0,
       }
 }

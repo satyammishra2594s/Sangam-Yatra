@@ -1,6 +1,12 @@
 # Sangam Yatra
 
-A bilingual trip planner for Gaya Ji and Bodh Gaya, with a separate, single-owner desk. This is a manual booking pilot. The temple artwork is illustrative. No providers, testimonials, rates, contact numbers or login credentials are seeded.
+A bilingual trip planner for Gaya Ji and Bodh Gaya, with a separate, single-owner desk. This is a manual booking pilot. The temple artwork is illustrative. Real provider listings, rates and contact numbers start empty.
+
+## Client walkthrough
+
+Open **/demo#cart**, choose **Try a sample cart**, then **Purchase → Review purchase → Continue to payment**. Pick UPI, a test card or net banking and choose **Simulate payment**. The optional failure switch demonstrates retry. All amounts, providers and reviews here are fictional. No payment service, bank credentials or real booking API is involved. Use **Track sample ride** after checkout or open **/demo#tracking** to play a sample journey in GPS or keypad mode. Show the receipt, finish the trip and leave a review. **Restart** clears demo data in this tab.
+
+The main cart has a **Purchase · Demo only** shortcut. It maps services to example rates and sample dates in the demo. It leaves the original plan intact. Direct enquiries and provider applications start paused in production.
 
 ## Operating the site
 
@@ -19,9 +25,9 @@ Check the desk regularly. Use **Refresh** for new messages and changes. Before c
 The planner, local saved plans, bilingual interface, itinerary suggestions and sharing work with no secrets. The API keeps partner listings and online enquiries closed when its database or owner access is missing. A missing phone number displays **Booking help**. No existing customer tables, directory records or users are imported or deleted.
 
 1. Deploy as a Next.js project on a Node 22 server with HTTPS. Use the default project root and lockfile.
-2. Review [db/schema.sql](db/schema.sql) and apply it once in the SQL editor of the intended Supabase project. It adds a separate sy_records table with row-level security and service-only grants. Do not reuse an unrelated table with that name.
-3. In your hosting dashboard set NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and SY_ADMIN_PASSWORD. Use a server-only secret key and a unique random initial password of 16–256 characters. Keep credentials out of GitHub, client code and chat. SY_SUPPORT_PHONE is optional and seeds the public number before settings are first saved. Leave SY_TEST_STORE unset.
-4. Redeploy for the initial environment change. Sign in through /admin and rotate the initial password in Settings. The host password remains the signing secret. Once rotated, the database password verifier supersedes the initial password. Changing the host secret invalidates cookies and does not override the new password.
+2. For the small production pilot, connect a dedicated **private** Vercel Blob store to Production only. Enable Vercel OIDC for that deployment. The SDK uses the store ID and short-lived workload identity. Leave Supabase secrets and the local test flag unset. Redeploy after connecting. Restrict app deployment and storage administration to trusted people with MFA.
+3. Open **/admin**. The server initializes one random activation code in the private store. In the project’s Storage dashboard open **Manage Blobs → pilot → access.json**. Privately copy the activation field into the site, enter your username, set a unique password of at least 16 characters and confirm it. Do not send the file, its contents or a screenshot to anyone. The server replaces the code with a salted scrypt verifier and session material. Delete any temporary download. Sign in and use **Settings → Change owner password** for future changes. Do not remove or replace the access record.
+4. The optional SY_SUPPORT_PHONE sets the public help number until the first settings save. For a server without a Vercel Blob connection, the previous Supabase backend is still supported using [db/schema.sql](db/schema.sql), NEXT_PUBLIC_SUPABASE_URL and a secret server credential with access to sy_records. The activation field is in the access row. Do not connect unrelated databases or give public and preview clients privileged keys.
 5. Test on an isolated staging database first. Verify the public planner, applications, customer messages and booking sequence in a separate private window. Confirm owner access, session expiry and a signed-out request. Check privacy notices, retention, backups, cancellation rules, abuse protection, local support coverage and commercial hosting terms before accepting real customers.
 
 Owner cookies are HttpOnly, same-site and expire after eight hours. An updated password invalidates previous sessions. Keep the host and database accounts protected with MFA. The API rate limits are per process. Configure shared login throttling and body size limits at the hosting edge before a public campaign. Only accept trusted proxy headers.
@@ -31,14 +37,22 @@ Owner cookies are HttpOnly, same-site and expire after eight hours. An updated p
 - The browser stores city-specific carts, favourites, preferences, plans and private access keys. Clearing browser data removes access. There is no guest account recovery. Never enter documents, payment credentials or secrets in chat. Only the guest capability and the owner can open the request thread. The verification QR discloses a reference, status and amount only. It is a booking check, not a payment receipt.
 - Google Maps directions open externally when the owner provides an address. Images use the provider URL. Do not use private addresses or unapproved media.
 - Prices are estimates. The planner considers published offers by group size, nights, vehicle capacity and quantities. It leaves unmatched and distance-based items for a quote. Beds and rooms use a minimum of one night. Availability is manual. The app does not allocate rooms or guarantee stock.
-- Payment collection, automated refunds and settlements, provider dispatch, GPS tracking, live alerts, third-party sign-in and automated recommendations beyond the price rules remain outside this pilot. The accounts form records offline amounts only. No transfer happens here.
+- Real payment collection, automated refunds and settlements, automated dispatch, live alerts, third-party sign-in and automated recommendations beyond the price rules remain outside this pilot. The accounts form records offline amounts only. No transfer happens here.
 
 ## Local checks
 
 Use Node 22, then run `npm ci`, `npm run typecheck`, `npm test` and `npm run build`. Run `npm run dev` for development or `npm start` after building.
 
-For local testing only, copy .env.example to .env.local and set SY_TEST_STORE to `fictional-only` with a disposable local owner password. Leave both Supabase variables empty. This uses an ignored, single-process JSON file in .local-data and is disabled on Vercel. Use only fictional data and bind to localhost. The automated tests use a separate temporary directory.
+For local testing only, copy .env.example to .env.local and set SY_TEST_STORE to `fictional-only` and activate a disposable local account with the activation field from the access record in .local-data/test.json after opening /admin. Leave both Supabase variables empty. This uses an ignored, single-process JSON file in .local-data and is disabled on Vercel. Use only fictional data and bind to localhost. The automated tests use a separate temporary directory.
 
 ## Family travel tools
 
 From **My trips → Family itinerary**, choose a plan for either or both cities. This view sorts by arrival, flags overlaps, adds the two budget ceilings when both are set and creates a print-friendly plan. The share sheet excludes enquiry links, keys, chats and contact fields. **Help → Maps & directions** opens Google Maps for a landmark, optionally with a selected starting point. Neither tool requires an account.
+
+## Ride updates and limits
+
+Assign a driver only to a confirmed ride, with consent. A keypad driver can report by phone. Verify the caller and enter their milestone and landmark in the owner desk. A pin is optional and labelled as a phone report. For a smartphone, privately share the individual 12-hour driver link. Sharing requires geolocation permission and the driver page in the foreground. Ask drivers to use it only when safely parked. Reassignment invalidates old links. Travellers open My trips → Status & messages. Only the latest fix is kept. After 45 seconds it is marked delayed and after 90 seconds it disappears. It is cleared on a confirmed stop or on the next successful cleanup read after expiry. Interrupted connections can leave an older point in storage until cleanup.
+
+Embedded street maps use Leaflet and OpenStreetMap tiles. Tile requests disclose the network address and viewed map area to the tile provider. Follow the [tile policy](https://operations.osmfoundation.org/policies/tiles/) and arrange production map capacity before launch. The timeline works without map tiles.
+
+The private store uses conditional writes and one file per record type, capped at 4 MB each. It is for limited demonstrations and testing. Ongoing GPS writes can exhaust free storage operations and competing edits can require a refresh. Before commercial use move high-volume records to a transactional store, add shared rate limits and retention cleanup, review hosting terms, and test field conditions. Keep real intake paused during demonstrations.

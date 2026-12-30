@@ -16,6 +16,12 @@ const config = {
           },
         ],
       },
+      {
+        source: '/driver',
+        headers: [
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self)' },
+        ],
+      },
     ]
   },
 }

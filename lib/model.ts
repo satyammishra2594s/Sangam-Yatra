@@ -113,6 +113,8 @@ export const initial: Plan = {
 export type Stage = 'requested' | 'quoted' | 'accepted' | 'confirmed' | 'cancelled' | 'completed'
 export type Note = { author: 'owner' | 'guest'; text: string; at: string }
 export type Trip = {
+  transport?: boolean
+  demoReceipt?: { method: string; reference: string; at: string }
   id: string
   version: number
   plan: Plan
@@ -126,6 +128,7 @@ export type Trip = {
   review?: string
 }
 export type AdminTrip = Trip & {
+  driverSearch?: string
   contact: string
   guest: string
   traveller: string
@@ -248,6 +251,8 @@ export function allowed(from: Stage, to: Stage) {
   return choices[from].includes(to)
 }
 export async function request<T>(action: string, data: object = {}): Promise<T> {
+  if (typeof window !== 'undefined' && window.location.pathname.replace(/\/$/, '') === '/demo')
+    return (await import('./demo')).sampleRequest(action, data) as T
   const r = await fetch('/api/yatra', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

@@ -1,13 +1,20 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
+import { DemoCheckout, Receipt } from './payment'
+import { GuestRide, RidePreview } from './ride-view'
+import { includesRide } from '../lib/ride'
 import type { Trip, Saved } from '../lib/model'
 import { request, label, money } from '../lib/model'
 import { TripSummary, Thread } from './ui'
-export function Booking({ saved, h }: { saved: Saved; h: number }) {
+export function Booking({ saved, h, demo = false }: { saved: Saved; h: number; demo?: boolean }) {
   const [trip, show] = useState<Trip>(),
     [err, warn] = useState(''),
     [qr, code] = useState(''),
     [busy, working] = useState(false)
+  const head = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (demo) head.current?.closest('dialog')?.scrollTo(0, 0)
+  }, [demo, trip?.status])
   const say = (a: string, b: string) => (h ? b : a)
   const payload = { id: saved.id, key: saved.key }
   async function act(action: string, body: object = {}) {
@@ -15,7 +22,7 @@ export function Booking({ saved, h }: { saved: Saved; h: number }) {
     working(true)
     warn('')
     try {
-      show(await request<Trip>(action, { ...payload, version: trip?.version, ...body }))
+      show(await request<Trip>(action, { ...payload, h, version: trip?.version, ...body }))
       return true
     } catch {
       warn(say('Could not update. Refresh to see the latest status.', 'बदलाव नहीं हुआ। फिर से जाँचें।'))
@@ -28,7 +35,7 @@ export function Booking({ saved, h }: { saved: Saved; h: number }) {
     act('read')
   }, [saved.id])
   useEffect(() => {
-    if (trip && ['confirmed', 'completed'].includes(trip.status)) {
+    if (!demo && trip && ['confirmed', 'completed'].includes(trip.status)) {
       import('qrcode')
         .then((q) => q.toDataURL(location.origin + '/verify?id=' + saved.id, { width: 184 }))
         .then(code)
@@ -37,7 +44,7 @@ export function Booking({ saved, h }: { saved: Saved; h: number }) {
   }, [trip?.status, saved.id])
   return (
     <>
-      <div className="flex">
+      <div ref={head} className="flex">
         <b>{trip?.ref || 'SY-' + saved.id.split('-')[0].toUpperCase()}</b>
         <button className="text" disabled={busy} onClick={() => act('read')}>
           {say('Refresh', 'फिर देखें')}
@@ -46,8 +53,30 @@ export function Booking({ saved, h }: { saved: Saved; h: number }) {
       {err && <p role="alert">{err}</p>}
       {trip && (
         <>
-          <h3>{label[trip.status][h]}</h3>
+          {demo && trip.demoReceipt ? (
+            <Receipt trip={trip} h={h} />
+          ) : (
+            <h3>{label[trip.status][h]}</h3>
+          )}
           <TripSummary p={trip.plan} h={h} />
+          {trip.status === 'confirmed' &&
+            saved.key &&
+            includesRide(trip) &&
+            (demo ? (
+              <details className="noPrint trackPreview">
+                <summary>{say('Track sample ride', 'नमूना सवारी देखें')}</summary>
+                <div className="stack">
+                  <RidePreview h={h} city={trip.plan.city} />
+                </div>
+              </details>
+            ) : (
+              <GuestRide id={saved.id} access={saved.key} h={h} />
+            ))}
+          {demo && trip.status === 'confirmed' && (
+            <button className="primary noPrint" onClick={() => act('demoComplete')}>
+              {say('Finish sample trip & review', 'यात्रा पूरी कर समीक्षा दें')}
+            </button>
+          )}
           {trip.status === 'requested' && (
             <p>
               {say(
@@ -56,7 +85,8 @@ export function Booking({ saved, h }: { saved: Saved; h: number }) {
               )}
             </p>
           )}
-          {trip.amount > 0 && (
+          {demo && trip.status === 'quoted' && <DemoCheckout trip={trip} h={h} act={act} />}
+          {trip.amount > 0 && !(demo && trip.status === 'quoted') && (
             <article className="block">
               <b>
                 {say('Quoted total', 'कुल प्रस्ताव')} · {money(trip.amount)}
@@ -64,7 +94,7 @@ export function Booking({ saved, h }: { saved: Saved; h: number }) {
               <p>{trip.terms}</p>
             </article>
           )}
-          {trip.status === 'quoted' && (
+          {!demo && trip.status === 'quoted' && (
             <button disabled={busy} className="primary" onClick={() => act('accept')}>
               {say('Accept quote and terms', 'दर और शर्तें स्वीकार करें')}
             </button>
@@ -77,7 +107,7 @@ export function Booking({ saved, h }: { saved: Saved; h: number }) {
               )}
             </p>
           )}
-          {['requested', 'quoted'].includes(trip.status) && (
+          {!demo && ['requested', 'quoted'].includes(trip.status) && (
             <button
               className="secondary"
               disabled={busy}
@@ -90,12 +120,14 @@ export function Booking({ saved, h }: { saved: Saved; h: number }) {
           )}
           {['confirmed', 'completed'].includes(trip.status) && (
             <>
-              <p>
-                {say(
-                  'Send any date change or cancellation request below.',
-                  'तारीख बदलने या रद्द करने के लिए नीचे संदेश भेजें।',
-                )}
-              </p>
+              {!demo && (
+                <p>
+                  {say(
+                    'Send any date change or cancellation request below.',
+                    'तारीख बदलने या रद्द करने के लिए नीचे संदेश भेजें।',
+                  )}
+                </p>
+              )}
               {qr && (
                 <img
                   src={qr}
@@ -105,7 +137,9 @@ export function Booking({ saved, h }: { saved: Saved; h: number }) {
                 />
               )}
               <button className="secondary noPrint" onClick={() => window.print()}>
-                {say('Print or save confirmation', 'पुष्टि सहेजें या प्रिंट करें')}
+                {demo
+                  ? say('Print demo receipt', 'डेमो रसीद प्रिंट करें')
+                  : say('Print or save confirmation', 'पुष्टि सहेजें या प्रिंट करें')}
               </button>
             </>
           )}

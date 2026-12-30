@@ -267,7 +267,7 @@ export function TripSummary({ p, h }: { p: Plan; h: number }) {
     <div className="summary">
       <b>{label[p.city][h]}</b> · {timeLabel(p, h)} · {p.adults + p.children}{' '}
       {h ? 'यात्री' : 'guests'}
-      {p.budget ? ' · ' + money(p.budget) : ''}
+      {p.budget ? ' · ' + (h ? 'बजट ' : 'Budget ') + money(p.budget) : ''}
       <div>
         {p.items
           .map((it) => (it.name || label[it.category][h]) + (it.qty > 1 ? ' × ' + it.qty : ''))

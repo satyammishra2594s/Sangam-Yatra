@@ -1,5 +1,6 @@
+import { dispatch, rideActions } from '../../../lib/dispatch'
 import { NextRequest, NextResponse } from 'next/server'
-import { adminUser, login, hasOwner, rotate } from '../../../lib/access'
+import { adminUser, login, hasOwner, rotate, ownerStatus, activate } from '../../../lib/access'
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
 import {
@@ -85,6 +86,8 @@ function rate(r: NextRequest, group: string, max: number) {
 function publicTrip(r: Row<RecordTrip>, admin = false) {
   const {
     tokenHash,
+    dispatch: ride,
+    bookingRevision,
     providerCost,
     received,
     expenses,
@@ -96,9 +99,22 @@ function publicTrip(r: Row<RecordTrip>, admin = false) {
   } = r.payload
   return {
     id: r.id,
-    version: r.revision,
+    version: bookingRevision ?? r.revision,
     ...data,
-    ...(admin ? { providerCost, expenses, received, refund, guest, traveller, contact } : {}),
+    ...(admin
+      ? {
+          providerCost,
+          expenses,
+          received,
+          refund,
+          guest,
+          traveller,
+          contact,
+          driverSearch: ride
+            ? [ride.driver, ride.vehicle, ride.dispatchPhone].join(' ')
+            : undefined,
+        }
+      : {}),
   }
 }
 function fail(code: number): never {
@@ -118,9 +134,23 @@ export async function POST(req: NextRequest) {
     const data = z.record(z.string(), z.unknown()).parse(JSON.parse(raw))
     const op = z.string().parse(data.action)
 
+    const username = z.string().trim().min(3).max(96)
+    if (op === 'activate') {
+      rate(req, 'activate', 5)
+      if (!ready()) fail(503)
+      await activate(
+        z.string().trim().max(128).parse(data.activation),
+        username.parse(data.username),
+        z.string().min(16).max(256).parse(data.password),
+      )
+      return response({ ok: true })
+    }
     if (op === 'login' || op === 'logout') {
       rate(req, 'owner', 6)
-      const cookie = op === 'login' ? await login(z.string().max(256).parse(data.password)) : ''
+      const cookie =
+        op === 'login'
+          ? await login(username.parse(data.username), z.string().max(256).parse(data.password))
+          : ''
       const res = response({ ok: true })
       res.cookies.set('sy_owner', cookie, {
         httpOnly: true,
@@ -139,8 +169,8 @@ export async function POST(req: NextRequest) {
         paused: false,
         offers: [],
       }
-      if (!ready() || !hasOwner()) return response(offline)
       try {
+        if (!ready() || !(await hasOwner())) return response(offline)
         const c = await catalog()
         const { revision, offers, ...settings } = c
         return response({ ...settings, connected: true, offers: offers.filter((o) => o.active) })
@@ -149,8 +179,8 @@ export async function POST(req: NextRequest) {
       }
     }
     const admin = await adminUser(req)
-    if (op === 'status') return response({ admin, configured: ready() && hasOwner() })
-    if (!hasOwner() || !ready()) fail(503)
+    if (op === 'status') return response({ admin, ...(await ownerStatus()) })
+    if (!ready() || (!admin && !(await hasOwner()))) fail(503)
     if (
       ['dashboard', 'updateCatalog', 'manage', 'costs', 'reviewApplication', 'rotate'].includes(
         op,
@@ -285,6 +315,12 @@ export async function POST(req: NextRequest) {
           ? [{ text: message, author: admin && data.owner === true ? 'owner' : 'guest', at }]
           : [],
         ref: 'SY-' + id.split('-')[0].toUpperCase(),
+        transport: requested.items.some(
+          (i) =>
+            i.category === 'ride' ||
+            (i.category === 'package' &&
+              c.offers.find((o) => o.id === i.id)?.parts.includes('ride')),
+        ),
         plan: requested,
         terms: '',
       })
@@ -295,11 +331,13 @@ export async function POST(req: NextRequest) {
     const [row] = await rows<RecordTrip>('trip', id)
     if (!row) fail(404)
     const t = row.payload
+    if (rideActions.includes(op))
+      return response(await dispatch(op, data, row, admin && data.owner === true))
     if (op === 'verify') return response({ ref: t.ref, status: t.status, amount: t.amount })
     const asOwner = admin && data.owner === true
     if (!asOwner && !(typeof data.key === 'string' && equal(t.tokenHash, hash(data.key)))) fail(404)
     if (op === 'read') return response(publicTrip(row, asOwner))
-    if (number.parse(data.version) !== row.revision) fail(409)
+    if (number.parse(data.version) !== (t.bookingRevision ?? row.revision)) fail(409)
     const at = new Date().toISOString()
     if (op === 'message') {
       if (!asOwner) rate(req, 'messages', 15)
@@ -321,6 +359,7 @@ export async function POST(req: NextRequest) {
         t.terms = text.parse(data.terms)
       }
       t.status = next
+      if (next === 'completed' || next === 'cancelled') delete t.dispatch
     } else if (op === 'costs' && asOwner) {
       const stats = z
         .object({ received: number, providerCost: number, expenses: number, refund: number })
@@ -335,6 +374,7 @@ export async function POST(req: NextRequest) {
       t.rating = z.number().int().min(1).max(5).parse(data.rating)
       t.review = text.parse(data.review)
     } else fail(409)
+    t.bookingRevision = (t.bookingRevision ?? row.revision) + 1
     const [updated] = await rows<RecordTrip>('trip', id, t, row.revision)
     return response(publicTrip(updated, asOwner))
   } catch (err) {

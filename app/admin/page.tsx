@@ -17,6 +17,8 @@ import {
   money,
   generic,
 } from '../../lib/model'
+import { includesRide } from '../../lib/ride'
+import { RideDesk } from './ride-desk'
 import type { Application, Catalog } from '../../lib/store'
 import { Thread, Dates, People, Budget, TripSummary, Mark } from '../ui'
 
@@ -272,6 +274,7 @@ function TripPanel({ r, run }: { r: AdminTrip; run: Operation }) {
       </summary>
       <div className="stack">
         <TripSummary p={r.plan} h={0} />
+        {r.status === 'confirmed' && includesRide(r) && <RideDesk trip={r} />}
         <div>
           {r.plan.adults} adults · {r.plan.children} children · {r.plan.start} to {r.plan.end}
           <br />
@@ -479,9 +482,13 @@ export default function Owner() {
     let saved = false
     try {
       if (action === 'init') {
-        const s = await request<{ admin: boolean; configured: boolean }>('status')
+        const s = await request<{ admin: boolean; configured: boolean; active: boolean }>('status')
         if (!s.configured) {
           status('setup')
+          return false
+        }
+        if (!s.active) {
+          status('activate')
           return false
         }
         if (!s.admin) {
@@ -490,7 +497,8 @@ export default function Owner() {
         }
       } else if (action !== 'refresh') {
         const result = await request<{ trip: Trip; key: string }>(action, body)
-        if (action === 'logout' || action === 'rotate') {
+        if (action === 'logout' || action === 'rotate' || action === 'activate') {
+          if (action === 'activate') notice('Owner access activated. Sign in below.')
           if (action === 'rotate') notice('Password updated. Sign in again.')
           set(undefined)
           status('login')
@@ -513,7 +521,7 @@ export default function Owner() {
       const code = (ex as Error).message
       if (code === '401') {
         set(undefined)
-        status('login')
+        if (action !== 'activate') status('login')
         share('')
         open(undefined)
       }
@@ -521,7 +529,9 @@ export default function Owner() {
         saved
           ? 'Saved. Refresh to reload the latest records.'
           : code === '401'
-            ? 'Sign in again with the owner password.'
+            ? action === 'activate'
+              ? 'Check your private activation code or refresh if setup is complete.'
+              : 'Check the owner username and password.'
             : code === '409'
               ? 'This record changed or the action is unavailable. Refresh before continuing.'
               : code === '400'
@@ -542,7 +552,7 @@ export default function Owner() {
   const update = (a: Partial<Catalog>) => run('updateCatalog', { config: { ...config, ...a } })
   const visible =
     dashboard?.trips.filter((t) =>
-      [t.guest, t.contact, t.traveller, t.ref, t.status, t.plan.start]
+      [t.guest, t.contact, t.traveller, t.ref, t.status, t.plan.start, t.driverSearch]
         .join(' ')
         .toLowerCase()
         .includes(filter.toLowerCase()),
@@ -568,14 +578,73 @@ export default function Owner() {
       <h1>Owner desk</h1>
       {state === 'checking' && !err && <p>Connecting…</p>}
       {state === 'setup' && (
-        <p>
-          Owner access is off. Configure the server password and database using the setup guide in
-          the repository.
-        </p>
+        <p>Owner access is off. Connect private storage using the setup guide in the repository.</p>
+      )}
+      {state === 'activate' && (
+        <form
+          key="activate"
+          method="post"
+          className="stack"
+          onSubmit={(e) => {
+            const data = values(e)
+            if (data.password !== data.repeat) {
+              warn('Passwords must match.')
+              return
+            }
+            run('activate', {
+              username: data.username,
+              password: data.password,
+              activation: data.activation,
+            })
+          }}
+        >
+          <h2>Activate owner access</h2>
+          <p>
+            Only the project owner can complete this one-time setup. Use your private activation
+            code. Never share it with visitors.
+          </p>
+          <label>
+            Private activation code
+            <input name="activation" type="password" required autoComplete="off" maxLength={128} />
+          </label>
+          <label>
+            Owner username
+            <input name="username" minLength={3} maxLength={96} autoComplete="username" required />
+          </label>
+          <label>
+            New password (16 or more characters)
+            <input
+              type="password"
+              name="password"
+              minLength={16}
+              maxLength={256}
+              required
+              autoComplete="new-password"
+            />
+          </label>
+          <label>
+            Repeat new password
+            <input
+              type="password"
+              name="repeat"
+              minLength={16}
+              maxLength={256}
+              required
+              autoComplete="new-password"
+            />
+          </label>
+          <button disabled={busy} className="primary">
+            Activate owner access
+          </button>
+        </form>
       )}
       {state === 'login' && note && <p role="status">{note}</p>}
       {state === 'login' && (
-        <form className="stack" onSubmit={(e) => run('login', values(e))}>
+        <form key="login" method="post" className="stack" onSubmit={(e) => run('login', values(e))}>
+          <label>
+            Owner username
+            <input name="username" autoComplete="username" required minLength={3} maxLength={96} />
+          </label>
           <label>
             Owner password
             <input
@@ -660,7 +729,7 @@ export default function Owner() {
                 <input
                   value={filter}
                   onChange={(e) => query(e.target.value)}
-                  placeholder="Name, phone, reference, status or date"
+                  placeholder="Name, phone, driver, plate, reference or date"
                 />
               </label>
               <p>

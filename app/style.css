@@ -1416,3 +1416,125 @@ textarea {
     display: none;
   }
 }
+.pitchLinks,
+.demoNav {
+  display: flex;
+  gap: 18px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 17px;
+  font-weight: 650;
+  font-size: 14px;
+}
+.demoNav {
+  color: #fff;
+  background: #061b3eb0;
+  border-radius: 18px;
+  padding: 8px 16px;
+  margin: 10px 0 -10px;
+  position: relative;
+  z-index: 1;
+}
+.demoNav strong {
+  margin-right: auto;
+  color: #fff0ce;
+}
+.demoNav a:hover,
+.demoNav button:hover,
+.pitchLinks a:hover {
+  text-decoration: underline;
+}
+.demoTag {
+  font-size: 13px;
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 13px;
+  padding: 10px 12px;
+  font-weight: 650;
+}
+@media print {
+  .demoTag {
+    color: black;
+    background: white;
+  }
+}
+.paymentOption,
+.paymentNote {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+}
+.paymentOption {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 15px;
+}
+.paymentOption.picked {
+  border-color: var(--accent);
+}
+.paymentOption small {
+  display: block;
+  color: var(--soft);
+  margin-top: 3px;
+}
+.paymentOption > span {
+  flex: 1;
+}
+.paymentNote {
+  font-size: 14px;
+  color: var(--soft);
+}
+.paymentResult {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 17px 12px;
+  text-align: center;
+  border-radius: 19px;
+  background: var(--tint);
+}
+.paymentResult > svg {
+  margin: auto;
+  color: var(--accent);
+}
+.paymentResult .block {
+  margin-top: 8px;
+  text-align: left;
+}
+.spinDemo {
+  animation: spinDemo 0.8s linear infinite;
+}
+@keyframes spinDemo {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media print {
+  .paymentResult,
+  .paymentResult small,
+  .paymentResult b {
+    color: black !important;
+    background: white;
+  }
+}
+
+.trackPreview summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 700;
+  background: var(--tint);
+  padding: 14px 16px;
+  border-radius: 16px;
+}
+.trackPreview[open] summary {
+  margin-bottom: 12px;
+}
+.rideMap .sy-pin.driver {
+  transition: transform 0.72s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rideMap .sy-pin.driver {
+    transition: none;
+  }
+}

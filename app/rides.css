@@ -1,0 +1,296 @@
+.rideCard {
+  border: 1px solid var(--border);
+  background: var(--paper);
+  border-radius: 22px;
+  overflow: hidden;
+  min-width: 0;
+  box-shadow: 0 6px 20px #06112a0d;
+}
+.rideTop,
+.rideBadge,
+.rideKicker,
+.rideStamp,
+.driverIdentity,
+.rideCall,
+.rideAvatar,
+.rideRoute div,
+.mapBox .recenter,
+.rideSteps li,
+.sy-pin {
+  display: flex;
+  align-items: center;
+}
+.rideTop {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 17px 17px 0;
+}
+.rideKicker {
+  gap: 7px;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 650;
+}
+.rideCard h3 {
+  margin: 9px 17px 15px;
+  font-size: 22px;
+  letter-spacing: -0.035em;
+  line-height: 1.23;
+}
+.rideBadge {
+  gap: 5px;
+  border-radius: 18px;
+  color: var(--ink);
+  background: var(--tint);
+  padding: 5px 9px;
+  font-weight: 700;
+  font-size: 12px;
+}
+.rideBadge.isLive {
+  background: #1847a7;
+  color: #fff;
+}
+.rideBody {
+  display: grid;
+  gap: 14px;
+  padding: 14px 17px 18px;
+}
+.rideBody p,
+.owner .rideBody p {
+  font-size: 14px;
+  margin: 0;
+}
+.rideStamp {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.rideStamp b {
+  color: var(--ink);
+}
+.driverIdentity {
+  border-block: 1px solid var(--border);
+  padding-block: 13px;
+  gap: 11px;
+}
+.driverIdentity div {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.driverIdentity small {
+  display: block;
+  color: var(--soft);
+}
+.rideAvatar,
+.rideCall {
+  background: var(--tint);
+  border-radius: 50%;
+  justify-content: center;
+  flex: none;
+  color: var(--accent);
+  width: 44px;
+  height: 44px;
+}
+.rideCall {
+  font-weight: 700;
+  gap: 6px;
+  width: auto;
+  padding: 10px 13px;
+  border-radius: 15px;
+}
+.rideRoute {
+  display: grid;
+  gap: 10px;
+}
+.rideRoute div {
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+.rideRoute i {
+  width: 12px;
+  height: 12px;
+  border: 3px solid #4279dc;
+  flex: none;
+  border-radius: 50%;
+}
+.rideRoute div + div i {
+  border-color: #955ad4;
+  border-radius: 3px;
+}
+.rideSteps {
+  margin: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 0;
+  list-style: none;
+}
+.rideSteps li {
+  color: var(--soft);
+  font-size: 14px;
+  gap: 10px;
+  position: relative;
+  min-height: 32px;
+}
+.rideSteps li.current {
+  font-weight: 800;
+  color: var(--accent);
+}
+.rideSteps li span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--border);
+  background: var(--tint);
+  flex: none;
+}
+.rideSteps li:not(:last-child):before {
+  content: '';
+  left: 8px;
+  position: absolute;
+  top: calc(50% + 9px);
+  height: calc(100% - 18px);
+  width: 2px;
+  background: var(--border);
+}
+.rideSteps li:is(.current, .past) span {
+  color: var(--hot);
+  background: var(--accent);
+}
+.rideSteps li time {
+  margin-left: auto;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.mapBox {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #e7edf5;
+}
+.rideMap {
+  background-image:
+    linear-gradient(#a4b7d444 1px, transparent 1px),
+    linear-gradient(90deg, #a4b7d444 1px, transparent 1px);
+  background-size: 28px 28px;
+  height: clamp(206px, 31vh, 294px);
+  background-color: #e6ecf7;
+  color: #0b2342;
+  font: 14px var(--sans);
+  width: 100%;
+  z-index: 0;
+}
+.rideMap .leaflet-tile-pane {
+  filter: grayscale(1) contrast(0.93) sepia(0.08) hue-rotate(173deg) saturate(2);
+}
+.rideMap .leaflet-control-attribution {
+  font-size: 10px;
+  color: #223955;
+  background: #ffffffcf;
+}
+.rideMap .leaflet-bar a {
+  color: #102d59;
+}
+.rideMap .sy-pin {
+  color: white;
+  background: #2862c0;
+  border-radius: 50%;
+  justify-content: center;
+  border: 3px solid white;
+  box-shadow: 0 4px 10px #041d5470;
+}
+.rideMap .sy-pin.drop {
+  background: #7843b0;
+  border-radius: 11px;
+}
+.rideMap .sy-pin.driver,
+.rideMap .sy-pin.phone {
+  background: #0a2048;
+  color: #fff0cd;
+  box-shadow:
+    0 0 0 7px #16397429,
+    0 4px 12px #071c4688;
+}
+.rideMap .sy-pin.phone {
+  border-style: dashed;
+}
+.recenter {
+  background: white;
+  color: #0b2342;
+  position: absolute;
+  right: 11px;
+  bottom: 24px;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  box-shadow: 0 3px 7px #081a3b3d;
+  justify-content: center;
+}
+.mapWarning {
+  position: absolute;
+  bottom: 15px;
+  left: 6px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  max-width: 70%;
+  font-size: 12px;
+  background: #fff;
+  color: #0b2342;
+  pointer-events: none;
+}
+.owner.driverPage {
+  max-width: 620px;
+  margin: auto;
+  padding: 24px 4%;
+  min-height: 100svh;
+}
+.owner.driverPage .brand {
+  font-size: 23px;
+}
+.owner.driverPage section {
+  margin-block: 14px;
+}
+.deskRide .mapBox {
+  border-radius: 14px;
+}
+.deskRide .stack {
+  max-width: 100%;
+}
+.deskRide .rideBody,
+.driverPage .rideBody {
+  display: grid;
+  gap: 12px;
+}
+.deskRide summary {
+  color: var(--accent);
+}
+@media (max-width: 500px) {
+  .rideBody {
+    padding: 13px;
+  }
+  .rideCard h3 {
+    font-size: 20px;
+  }
+  .rideTop {
+    padding: 12px 12px 0;
+  }
+  .rideBadge {
+    font-size: 11.5px;
+  }
+  .owner .deskRide {
+    padding: 10px;
+  }
+  .deskRide .block {
+    padding: 10px;
+  }
+  .owner.driverPage .brand {
+    font-size: 20px;
+  }
+}

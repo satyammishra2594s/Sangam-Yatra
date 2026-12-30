@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -16,7 +16,8 @@ test('owner and pilgrim data, permissions and booking workflow', async (t) => {
     process.chdir(cwd)
     rmSync(dir, { recursive: true, force: true })
   })
-  const password = randomUUID()
+  const password = randomUUID(),
+    username = randomUUID()
   for (const k of [
     'NEXT_PUBLIC_SUPABASE_URL',
     'SUPABASE_SERVICE_ROLE_KEY',
@@ -25,7 +26,7 @@ test('owner and pilgrim data, permissions and booking workflow', async (t) => {
   ])
     delete process.env[k]
   process.env.SY_TEST_STORE = 'fictional-only'
-  process.env.SY_ADMIN_PASSWORD = password
+  delete process.env.VERCEL_ENV
   const { POST } = await import('../app/api/yatra/route')
   let cookie = ''
   async function call(
@@ -41,6 +42,7 @@ test('owner and pilgrim data, permissions and booking workflow', async (t) => {
         headers: {
           'Content-Type': 'application/json',
           origin,
+          'x-real-ip': action === 'rotate' ? '192.0.2.45' : '192.0.2.11',
           host: 'example.test',
           cookie: owner ? cookie : '',
         },
@@ -56,6 +58,19 @@ test('owner and pilgrim data, permissions and booking workflow', async (t) => {
     }
     return res.json()
   }
+  await t.test('owner setup is private and single-use', async () => {
+    const s = await call('status')
+    assert.deepEqual(s, { admin: false, configured: true, active: false })
+    assert.equal((await call('config')).connected, false)
+    await call('activate', { activation: randomUUID(), username, password }, false, 401)
+    const file = () => readFileSync(join(dir, '.local-data/test.json'), 'utf8')
+    const { activation } = JSON.parse(file())[0].payload
+    assert.ok(activation.length > 40)
+    await call('activate', { activation, username, password })
+    assert.equal((await call('status')).active, true)
+    for (const key of [activation, password, username]) assert.ok(!file().includes(key))
+    await call('activate', { activation, username, password }, false, 401)
+  })
   await t.test('denies anonymous access and cross-origin changes', async () => {
     for (const action of [
       'dashboard',
@@ -66,9 +81,10 @@ test('owner and pilgrim data, permissions and booking workflow', async (t) => {
       'reviewApplication',
     ])
       await call(action, { owner: true }, false, 401)
-    await call('login', { password }, false, 403, 'https://other.test')
-    await call('login', { password: 'wrong' }, false, 401)
-    await call('login', { password })
+    await call('login', { username, password }, false, 403, 'https://other.test')
+    await call('login', { username: randomUUID(), password }, false, 401)
+    await call('login', { username, password: 'wrong' }, false, 401)
+    await call('login', { username, password })
     assert.equal((await call('status', {}, true)).admin, true)
   })
   const data = {
@@ -169,12 +185,178 @@ test('owner and pilgrim data, permissions and booking workflow', async (t) => {
       await call('review', { ...review, version: 8 }, false, 409)
     },
   )
+  await t.test('no driver access before confirmation or on a non-ride booking', async () => {
+    await call('rideAssign', { id, owner: true, assignment: null }, true, 409)
+    await call('rideRead', { id, key }, false, 409)
+  })
+  const assignment = {
+    mode: 'phone',
+    driver: 'Fictional driver',
+    dispatchPhone: '+12025550122',
+    pickup: 'Gate A',
+    drop: 'Gate B',
+    vehicle: 'Test car',
+    allowCalls: false,
+    consent: true,
+  }
+  async function confirmedRide() {
+    const { trip, key } = await call('submit', {
+      ...data,
+      plan: { ...data.plan, items: [generic('ride')] },
+    })
+    const id = trip.id
+    const owner = { id, owner: true },
+      guest = { id, key }
+    await call('rideAssign', { ...owner, assignment: null, ...assignment }, true, 409)
+    await call(
+      'manage',
+      { ...owner, version: 1, next: 'quoted', amount: 300, terms: 'Station pickup' },
+      true,
+    )
+    await call('accept', { ...guest, version: 2 })
+    await call('manage', { ...owner, version: 3, next: 'confirmed' }, true)
+    return { owner, guest, id }
+  }
+  await t.test(
+    'phone updates are owner-only, labelled and never manufactured GPS points',
+    async () => {
+      const { owner, guest, id } = await confirmedRide()
+      await call('rideRead', { id }, false, 404)
+      await call('rideAssign', { ...guest, assignment: null, ...assignment }, false, 403)
+      const { ride, driverKey } = await call(
+        'rideAssign',
+        { ...owner, assignment: null, ...assignment },
+        true,
+      )
+      assert.equal(driverKey, undefined)
+      const report = {
+        ...owner,
+        assignment: ride.id,
+        previous: 'assigned',
+        reported: ride.reported,
+        phase: 'approaching',
+        landmark: 'Market gate',
+        reportedPin: { lat: 24.8, lng: 85 },
+        verified: true,
+      }
+      await call('ridePhone', { ...report, owner: false, key: guest.key }, false, 403)
+      await call('ridePhone', { ...report, verified: false }, true, 400)
+      await call('ridePhone', report, true)
+      await call('ridePhone', report, true, 409)
+      const { ride: view } = await call('rideRead', guest)
+      assert.deepEqual(view.reportedPin, report.reportedPin)
+      assert.equal(view.source, 'phone')
+      assert.equal(view.phone, '')
+      for (const k of ['fix', 'dispatchPhone', 'keyHash', 'driverKey']) assert.ok(!(k in view))
+      const read = await call('read', guest)
+      assert.equal(read.version, 4)
+      assert.ok(!('dispatch' in read) && !('driverSearch' in read))
+      await call('manage', { ...owner, version: 4, next: 'cancelled' }, true)
+      await call('rideRead', guest, false, 409)
+    },
+  )
+  await t.test(
+    'GPS is scoped to one driver, protected on pause and replaced by manual check-ins',
+    async () => {
+      const { owner, guest, id } = await confirmedRide()
+      const { ride, driverKey } = await call(
+        'rideAssign',
+        { ...owner, ...assignment, assignment: null, mode: 'gps', allowCalls: true },
+        true,
+      )
+      const driver = { id, driverKey, assignment: ride.id }
+      const fix = { lat: 24.8, lng: 85, age: 0, accuracy: 10, consent: true }
+      await call('read', driver, false, 404)
+      await call('rideRead', { id, key: driverKey }, false, 404)
+      await call('rideFix', { ...guest, assignment: ride.id, epoch: 0, fix }, false, 403)
+      await call('rideFix', { ...driver, epoch: 0, fix: { ...fix, age: 80000 } }, false, 400)
+      await call('rideFix', { ...driver, epoch: 0, fix: { ...fix, consent: false } }, false, 400)
+      await call('rideFix', { ...driver, epoch: 0, fix })
+      const tracker = (await call('rideRead', guest)).ride
+      assert.equal(tracker.fix.lat, fix.lat)
+      assert.equal(tracker.phone, assignment.dispatchPhone)
+      assert.ok(!JSON.stringify(await call('dashboard', {}, true)).includes('keyHash'))
+      assert.ok(!JSON.stringify(await call('verify', { id })).includes('fix'))
+      await call('rideStop', { ...driver, epoch: 0 })
+      assert.ok(!(await call('rideRead', guest)).ride.fix)
+      await call('rideFix', { ...driver, epoch: 0, fix }, false, 409)
+      await call('rideFix', { ...driver, epoch: 1, fix })
+      await call(
+        'rideStage',
+        { ...driver, previous: 'assigned', reported: ride.reported, phase: 'finished' },
+        false,
+        409,
+      )
+      await call(
+        'ridePhone',
+        {
+          ...owner,
+          assignment: ride.id,
+          previous: 'assigned',
+          reported: ride.reported,
+          phase: 'arrived',
+          landmark: 'Pickup gate',
+          verified: true,
+        },
+        true,
+      )
+      assert.ok(!(await call('rideRead', guest)).ride.fix)
+      await call('rideFix', { ...driver, epoch: 1, fix }, false, 409)
+      const next = await call(
+        'rideAssign',
+        { ...owner, ...assignment, mode: 'gps', assignment: ride.id },
+        true,
+      )
+      await call('rideRead', driver, false, 404)
+      const second = { id, driverKey: next.driverKey, assignment: next.ride.id }
+      let current = next.ride
+      for (const phase of ['approaching', 'arrived', 'onboard', 'finished']) {
+        current = (
+          await call('rideStage', {
+            ...second,
+            previous: current.phase,
+            reported: current.reported,
+            phase,
+          })
+        ).ride
+      }
+      await call('rideRead', second, false, 404)
+      assert.equal((await call('rideRead', guest)).ride.phase, 'finished')
+      await call('rideRevoke', { ...owner, assignment: next.ride.id }, true)
+      assert.equal((await call('rideRead', guest)).ride, null)
+    },
+  )
+  await t.test('lost signal and expired links do not show old coordinates', async () => {
+    const { owner, guest, id } = await confirmedRide()
+    const { ride, driverKey } = await call(
+      'rideAssign',
+      { ...owner, ...assignment, assignment: null, mode: 'gps' },
+      true,
+    )
+    await call('rideFix', {
+      id,
+      driverKey,
+      assignment: ride.id,
+      epoch: 0,
+      fix: { lat: 24.8, lng: 85, age: 0, accuracy: 5, consent: true },
+    })
+    const original = Date.now
+    try {
+      Date.now = () => original() + 95000
+      assert.ok(!(await call('rideRead', guest)).ride.fix)
+      Date.now = () => original() + 13 * 3600000
+      await call('rideRead', { id, driverKey }, false, 404)
+      assert.ok(!(await call('rideRead', guest)).ride.fix)
+    } finally {
+      Date.now = original
+    }
+  })
   await t.test('password rotation revokes sessions and the original sign-in', async () => {
     const replacement = randomUUID()
     await call('rotate', { current: password, replacement }, true)
     await call('dashboard', {}, true, 401)
-    await call('login', { password }, false, 401)
-    await call('login', { password: replacement })
+    await call('login', { username, password }, false, 401)
+    await call('login', { username, password: replacement })
     await call('dashboard', {}, true)
   })
 })
