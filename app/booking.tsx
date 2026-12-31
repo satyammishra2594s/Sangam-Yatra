@@ -1,4 +1,5 @@
 'use client'
+import { useText } from './i18n'
 import { MealGuide } from './meal-guide'
 import { useEffect, useState, useRef } from 'react'
 import { DemoCheckout, Receipt } from './payment'
@@ -28,7 +29,7 @@ export function Booking({
   useEffect(() => {
     if (demo) head.current?.closest('dialog')?.scrollTo(0, 0)
   }, [demo, trip?.status])
-  const say = (a: string, b: string) => (h ? b : a)
+  const say = useText(h)
   const payload = { id: saved.id, key: saved.key }
   async function act(action: string, body: object = {}) {
     if (busy) return false
@@ -69,7 +70,7 @@ export function Booking({
           {demo && trip.demoReceipt ? (
             <Receipt trip={trip} h={h} />
           ) : (
-            <h3>{label[trip.status][h]}</h3>
+            <h3>{say(label[trip.status][0], label[trip.status][1])}</h3>
           )}
           <MealGuide
             p={trip.plan}

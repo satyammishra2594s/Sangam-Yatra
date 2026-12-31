@@ -1,4 +1,5 @@
 'use client'
+import { useText } from './i18n'
 import { useState } from 'react'
 import { Utensils, Footprints, Car, Languages, Phone, MessageCircle } from 'lucide-react'
 import { canGuide, mealMap, mealStops, savedMeals, type MealStop } from '../lib/meals'
@@ -20,7 +21,7 @@ export function MealGuide({
   demo: boolean
   ask?: () => void
 }) {
-  const t = (en: string, hi: string) => (h ? hi : en)
+  const t = useText(h)
   const stops = trip ? savedMeals(trip) : mealStops(p, offers || [])
   if (!stops.length || trip?.status === 'cancelled') return null
   const ready = trip?.status === 'confirmed'
@@ -82,8 +83,8 @@ function MealStep({
 }) {
   const [show, toggle] = useState(false)
   const item = p.items[s.index]
+  const t = useText(h)
   if (!item) return null
-  const t = (en: string, hi: string) => (h ? hi : en)
   const room = item.choice?.dining === 'room'
   const pickup = item.choice?.dining === 'pickup'
   const go = canGuide(item, s, trip)

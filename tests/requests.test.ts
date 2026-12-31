@@ -74,6 +74,8 @@ test('owner and pilgrim data, permissions and booking workflow', async (t) => {
   await t.test('denies anonymous access and cross-origin changes', async () => {
     for (const action of [
       'dashboard',
+      'analytics',
+      'tourismImport',
       'manage',
       'costs',
       'updateCatalog',
@@ -214,6 +216,7 @@ test('owner and pilgrim data, permissions and booking workflow', async (t) => {
         'guest',
         'traveller',
         'tokenHash',
+        'insights',
         'received',
         'providerCost',
         'expenses',
@@ -516,6 +519,57 @@ test('owner and pilgrim data, permissions and booking workflow', async (t) => {
       assert.equal(view.ride.driver, 'Sample 0')
       assert.equal(view.ride.phone, '')
       assert.deepEqual(view.ride.pickupPin, route.from.point)
+    },
+  )
+  await t.test(
+    'owner analytics, consent, replay protection and private tourism imports',
+    async () => {
+      const { today } = await import('../lib/model')
+      const filter = {
+        start: today(),
+        end: today(),
+        interval: 'day',
+        city: 'all',
+        purpose: 'all',
+        service: 'all',
+      }
+      const visit = {
+        device: randomUUID(),
+        session: randomUUID(),
+        consent: true,
+        seq: 1,
+        city: 'bodh',
+        services: ['meal'],
+        purposes: ['tourism'],
+        planning: 'start',
+        cart: true,
+      }
+      await call('pulse', { visit: { ...visit, consent: false } }, false, 400)
+      await call('pulse', { visit: { ...visit, contact: 'never' } }, false, 400)
+      await call('pulse', { visit })
+      await call('pulse', { visit })
+      await call('pulse', { visit: { ...visit, seq: 2, planning: 'finish' } })
+      const source = 'Private official source'
+      const csv = 'month,destination,domestic,international\n2024-01,Gaya,17,0'
+      await call('tourismImport', { source, csv, version: 0 }, true)
+      await call('tourismImport', { source, csv, version: 0 }, true, 409)
+      const report = await call('analytics', { filter }, true)
+      assert.equal(report.current.stats.visits, 1)
+      assert.equal(report.current.active, 1)
+      assert.equal(report.history.length, 1)
+      assert.equal(report.current.stats.revenue, 230)
+      assert.equal(report.current.stats.net, 190)
+      assert.equal(
+        report.current.partners.find((p: any) => p.provider === 'Sample 1').acceptance,
+        0,
+      )
+      assert.equal(
+        report.current.partners.find((p: any) => p.provider === 'Sample 0').acceptance,
+        100,
+      )
+      for (const value of [visit.device, visit.session, data.contact, data.guest, key])
+        assert.ok(!JSON.stringify(report).includes(value))
+      await call('analytics', { filter: { ...filter, start: '2010-01-01' } }, true, 400)
     },
   )
   await t.test('password rotation revokes sessions and the original sign-in', async () => {

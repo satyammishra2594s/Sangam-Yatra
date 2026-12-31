@@ -39,7 +39,36 @@ export async function rows<T>(
   offset = 0,
 ): Promise<Row<T>[]> {
   if (!ready()) throw new ApiError(503)
-  if (privatePilot) {
+  const analytics = kind === 'visits' || kind === 'tourism'
+  if (analytics && !local && process.env.SY_ANALYTICS_URL) {
+    const {
+      SY_ANALYTICS_KEY: token,
+      SY_ANALYTICS_PUBLIC: apikey,
+      SY_ANALYTICS_URL: base,
+    } = process.env
+    if (!token || !apikey || !base.startsWith('https://')) throw new ApiError(503)
+    const r = await fetch(new URL('/rest/v1/rpc/sy_metrics_bridge', base), {
+      method: 'POST',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(9000),
+      headers: { apikey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token,
+        bucket: kind,
+        record_id: id || null,
+        body: payload ?? null,
+        expected: revision,
+        skip_rows: offset,
+      }),
+    })
+    if (!r.ok) throw new ApiError(r.status === 409 ? 409 : 503)
+    const data = await r.json()
+    if (!Array.isArray(data)) throw new ApiError(503)
+    if (payload && !data.length) throw new ApiError(409)
+    return data
+  }
+  if (analytics && !local && (!url || !key)) throw new ApiError(503)
+  if (privatePilot && !analytics) {
     const { privateRows, Conflict } = await import('./private-store')
     try {
       return await privateRows(kind, id, payload, revision, offset)
@@ -62,13 +91,13 @@ export async function rows<T>(
     renameSync(temp, filename)
     return [updated]
   }
-  const path = new URL('/rest/v1/sy_records', url)
+  const path = new URL(analytics ? '/rest/v1/sy_analytics' : '/rest/v1/sy_records', url)
   if (method !== 'POST') {
     path.searchParams.set('kind', 'eq.' + kind)
     if (id) path.searchParams.set('id', 'eq.' + id)
     if (revision) path.searchParams.set('revision', 'eq.' + revision)
     if (!id) {
-      path.searchParams.set('order', 'created_at.desc')
+      path.searchParams.set('order', 'created_at.desc,id.desc')
       path.searchParams.set('offset', String(offset))
       path.searchParams.set('limit', '100')
     }

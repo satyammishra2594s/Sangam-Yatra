@@ -1,4 +1,5 @@
 'use client'
+import { useText } from './i18n'
 import { useEffect, useState } from 'react'
 import { Phone, Car, Check, Radio, PhoneCall, Timer } from 'lucide-react'
 import { label, request, type City } from '../lib/model'
@@ -111,7 +112,7 @@ export function RideCard({
   offline?: boolean
   demo?: boolean
 }) {
-  const t = (en: string, hi: string) => (h ? hi : en)
+  const t = useText(h)
   const finished = r.phase === 'finished',
     expired = now >= r.expires && !finished
   const active = !expired && !finished
@@ -157,7 +158,7 @@ export function RideCard({
           {badge}
         </span>
       </div>
-      <h3>{phaseText[r.phase][h]}</h3>
+      <h3>{t(phaseText[r.phase][0], phaseText[r.phase][1])}</h3>
       {active && <RideMap city={r.city} pins={pins} h={h} />}
       <div className="rideBody">
         <div className="rideStamp">
@@ -292,7 +293,7 @@ export function RideCard({
           {phases.map((p) => (
             <li key={p} className={p === r.phase ? 'current' : r.marks[p] ? 'past' : ''}>
               <span>{r.marks[p] && <Check size={12} />}</span>
-              {phaseText[p][h]}
+              {t(phaseText[p][0], phaseText[p][1])}
               <time>{r.marks[p] ? clock(r.marks[p]!, h) : ''}</time>
             </li>
           ))}
@@ -314,7 +315,7 @@ export function GuestRide({
   matchable: boolean
 }) {
   const { state, now, error, refresh } = useTracking(id, access)
-  const t = (a: string, b: string) => (h ? b : a)
+  const t = useText(h)
   return (
     <div className="stack noPrint">
       {state && !state.ride && matchable && (
@@ -386,7 +387,7 @@ export function RidePreview({
               ? 3
               : 4
   const now = useClock()
-  const t = (a: string, b: string) => (h ? b : a)
+  const t = useText(h)
   const gaya = city === 'gaya'
   const pickupPin =
     route?.from.point ?? (gaya ? { lat: 24.8035, lng: 85.0008 } : { lat: 24.6965, lng: 84.9863 })
@@ -417,7 +418,7 @@ export function RidePreview({
     city,
     mode: gps ? 'gps' : 'phone',
     driver: driver || t('Sample driver', 'उदाहरण चालक'),
-    vehicle: vehicle || t('Auto-rickshaw', 'ऑटो रिक्शा') + ' · ' + label[city][h],
+    vehicle: vehicle || t('Auto-rickshaw', 'ऑटो रिक्शा') + ' · ' + t(label[city][0], label[city][1]),
     phone: '',
     pickup: route?.from.name || pickup,
     drop: route?.to.name || drop,
@@ -481,7 +482,7 @@ export function RidePreview({
           >
             {phases.map((p, i) => (
               <option key={p} value={i}>
-                {phaseText[p][h]}
+                {t(phaseText[p][0], phaseText[p][1])}
               </option>
             ))}
           </select>

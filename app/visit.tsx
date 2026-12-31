@@ -1,4 +1,5 @@
 'use client'
+import { useText } from './i18n'
 import { ArrowRight } from 'lucide-react'
 import { label, services, type Category, type City, type Plan } from '../lib/model'
 import { reasonsFor, visitFor, visitLabels, type Purpose, type Visit } from '../lib/visit'
@@ -18,7 +19,7 @@ export function PurposeChecks({
   change: (visit: Visit) => void
   full?: boolean
 }) {
-  const t = (en: string, hi: string) => (h ? hi : en)
+  const t = useText(h)
   const hints: Record<Purpose, string> = {
     pinddaan: t(
       'Arrange a family ritual with a priest and puja supplies.',
@@ -48,7 +49,7 @@ export function PurposeChecks({
             <label key={r} className={'pickVisit ' + (checked ? 'on' : '')}>
               <input
                 type="checkbox"
-                aria-label={visitLabels[r][h]}
+                aria-label={t(visitLabels[r][0], visitLabels[r][1])}
                 checked={checked}
                 onChange={() => {
                   const reasons = checked
@@ -58,7 +59,7 @@ export function PurposeChecks({
                 }}
               />
               <span>
-                {visitLabels[r][h]}
+                {t(visitLabels[r][0], visitLabels[r][1])}
                 {full && <small>{hints[r]}</small>}
               </span>
             </label>
@@ -81,18 +82,18 @@ export function ChooseVisit({
   change: (v: Visit) => void
   begin: () => void
 }) {
-  const t = (en: string, hi: string) => (h ? hi : en)
+  const t = useText(h)
   const { cards } = value
   const removed = p.items
     .filter((i) => i.category !== 'package' && !cards.includes(i.category))
-    .map((i) => i.name || label[i.category][h])
+    .map((i) => i.name || t(label[i.category][0], label[i.category][1]))
   const names: Record<Category, string> = {
     stay: t('Accommodation', 'ठहरना'),
     panda: t('Panda (priest)', 'पंडा जी'),
-    ride: label.ride[h],
-    meal: label.meal[h],
-    guide: label.guide[h],
-    kit: label.kit[h],
+    ride: t(label.ride[0], label.ride[1]),
+    meal: t(label.meal[0], label.meal[1]),
+    guide: t(label.guide[0], label.guide[1]),
+    kit: t(label.kit[0], label.kit[1]),
   }
   return (
     <div className="visitIntro stack">

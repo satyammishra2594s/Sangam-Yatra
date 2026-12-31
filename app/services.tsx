@@ -1,4 +1,5 @@
 'use client'
+import { useText } from './i18n'
 import { MealGuide } from './meal-guide'
 import { useState, useEffect } from 'react'
 import { ArrowRight, LocateFixed, Utensils, Check, Navigation, MapPinned } from 'lucide-react'
@@ -47,16 +48,17 @@ type Props = {
   localRide?: () => void
 }
 function Locate({ h, set }: { h: number; set: (q: Point, accuracy: number) => void }) {
+  const t = useText(h)
   const [status, note] = useState('')
   const [locating, busy] = useState(false)
   function locate() {
     const fail = () => {
       busy(false)
-      note(h ? 'स्थान नहीं मिला। जगह चुनें।' : 'Location unavailable. Choose a landmark or a pin.')
+      note(t('Location unavailable. Choose a landmark or a pin.', 'स्थान नहीं मिला। जगह चुनें।'))
     }
     if (!navigator.geolocation) return fail()
     busy(true)
-    note(h ? 'खोज रहे हैं…' : 'Locating…')
+    note(t('Locating…', 'खोज रहे हैं…'))
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         busy(false)
@@ -74,7 +76,7 @@ function Locate({ h, set }: { h: number; set: (q: Point, accuracy: number) => vo
     <>
       <button type="button" className="text locateBtn" disabled={locating} onClick={locate}>
         <LocateFixed size={17} />
-        {h ? 'मेरा स्थान इस्तेमाल करें' : 'Use my location'}
+        {t('Use my location', 'मेरा स्थान इस्तेमाल करें')}
       </button>
       {status && <small role="status">{status}</small>}
     </>
@@ -104,7 +106,7 @@ function RouteFields({
   change: (r: Route) => void
   offers: Offer[]
 }) {
-  const t = (a: string, b: string) => (h ? b : a)
+  const t = useText(h)
   type Target = {
     key: 'from' | 'to'
     mode: 'map' | 'google' | 'gps'
@@ -244,7 +246,7 @@ function RouteFields({
       {!pick && validRoute(route) && (
         <div className="flex">
           <b aria-live="polite">
-            {group(p, h)} · ≈ {km(route).toFixed(1)} km
+            {t(group(p, h), group(p, h))} · ≈ {km(route).toFixed(1)} km
           </b>
           <a className="text" href={googleRoute(route)} rel="noreferrer" target="_blank">
             <Navigation size={15} />
@@ -275,7 +277,7 @@ export function ServiceBuilder({
   action,
   localRide,
 }: Props) {
-  const t = (a: string, b: string) => (h ? b : a)
+  const t = useText(h)
   const cat = original.category
   const all = offers.filter((o) => o.category === cat && o.city === p.city && o.active)
   const booked = lodging(p, offers)
@@ -439,7 +441,7 @@ export function ServiceBuilder({
           <Dates p={dates} h={h} change={(a) => changeDates((old) => ({ ...old, ...a }))} />
           <div className="flex">
             <b>
-              {group(p, h)} · {Math.max(nights(dates), 1)}{' '}
+              {t(group(p, h), group(p, h))} · {Math.max(nights(dates), 1)}{' '}
               {t(nights(dates) > 1 ? 'nights' : 'night', 'रात')}
             </b>
             <label className="check">
@@ -650,14 +652,16 @@ export function ServiceBuilder({
                     t(' seats', ' सीट') +
                     ' · ' +
                     money(o.price) +
-                    (o.perKm ? ' + ' + money(o.perKm) + '/km' : ' ' + label[o.unit][h])
+                    (o.perKm
+                      ? ' + ' + money(o.perKm) + '/km'
+                      : ' ' + t(label[o.unit][0], label[o.unit][1]))
                   : guide
                     ? o.languages || o.info
                     : o.info}
               </small>
               {room && (
                 <small>
-                  {money(o.price)} {label[o.unit][h]}
+                  {money(o.price)} {t(label[o.unit][0], label[o.unit][1])}
                   {o.unit === 'night' ? ' · ' + o.capacity + t(' per room', ' प्रति कमरा') : ''}
                 </small>
               )}
@@ -709,7 +713,7 @@ export function ServiceBuilder({
           }}
         >
           <div className="flex">
-            <h3>{current?.name || label[cat][h]}</h3>
+            <h3>{current?.name || t(label[cat][0], label[cat][1])}</h3>
             {current && !mode && (
               <button className="text" type="button" onClick={() => inspect(current)}>
                 {t('See profile', 'विवरण देखें')}

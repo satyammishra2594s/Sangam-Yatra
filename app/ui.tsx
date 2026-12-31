@@ -1,4 +1,5 @@
 'use client'
+import { useText } from './i18n'
 import { describe, group } from '../lib/travel'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -80,6 +81,7 @@ export function Sheet({
   onBack?: () => void
   h?: number
 }) {
+  const t = useText(h)
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
@@ -105,12 +107,12 @@ export function Sheet({
       <div className="sheet">
         <header className="sheethead">
           {onBack && (
-            <button className="round" onClick={onBack} aria-label={h ? 'पीछे' : 'Back'}>
+            <button className="round" onClick={onBack} aria-label={t('Back', 'पीछे')}>
               <ArrowLeft />
             </button>
           )}
           <h2>{title}</h2>
-          <button className="round" onClick={onClose} aria-label={h ? 'बंद करें' : 'Close'}>
+          <button className="round" onClick={onClose} aria-label={t('Close', 'बंद करें')}>
             <X />
           </button>
         </header>
@@ -169,10 +171,11 @@ export function Dates({
   change: (a: Partial<Plan>) => void
   h: number
 }) {
+  const t = useText(h)
   return (
     <div className="pair">
       <label>
-        {h ? 'चेक-इन' : 'Check-in'}
+        {t('Check-in', 'चेक-इन')}
         <input
           required
           type="date"
@@ -190,7 +193,7 @@ export function Dates({
         />
       </label>
       <label>
-        {h ? 'चेक-आउट' : 'Check-out'}
+        {t('Check-out', 'चेक-आउट')}
         <input
           required
           type="date"
@@ -212,16 +215,17 @@ export function People({
   change: (a: Partial<Plan>) => void
   h: number
 }) {
+  const t = useText(h)
   return (
     <>
       <Step
-        title={h ? 'व्यक्ति' : 'People'}
+        title={t('People', 'व्यक्ति')}
         value={p.adults + p.children}
         onChange={(n) => change({ adults: Math.min(50, n), children: Math.max(n - 50, 0) })}
         max={90}
       />
       <small>
-        {h ? 'साथ आने वाले बच्चों को भी गिनें।' : 'Count everyone travelling, including children.'}
+        {t('Count everyone travelling, including children.', 'साथ आने वाले बच्चों को भी गिनें।')}
       </small>
     </>
   )
@@ -237,15 +241,16 @@ export function Budget({
   change: (a: Partial<Plan>) => void
   h: number
 }) {
+  const t = useText(h)
   return (
     <>
       <label>
-        {h ? 'अनुमानित बजट (₹)' : 'Approximate budget (₹)'}
+        {t('Approximate budget (₹)', 'अनुमानित बजट (₹)')}
         <input
           type="number"
           min="0"
           max="10000000"
-          placeholder={h ? 'कोई सीमा नहीं' : 'Flexible'}
+          placeholder={t('Flexible', 'कोई सीमा नहीं')}
           value={p.budget || ''}
           onChange={(e) =>
             change({ budget: Math.min(1e7, Math.max(0, Math.floor(Number(e.target.value)))) })
@@ -265,7 +270,7 @@ export function Budget({
             key={v}
             onClick={() => change({ budget: v })}
           >
-            {v ? money(v) : h ? 'कोई सीमा नहीं' : 'Flexible'}
+            {v ? money(v) : t('Flexible', 'कोई सीमा नहीं')}
           </button>
         ))}
       </div>
@@ -273,21 +278,22 @@ export function Budget({
   )
 }
 export function TripSummary({ p, h }: { p: Plan; h: number }) {
+  const t = useText(h)
   return (
     <div className="summary">
-      <b>{label[p.city][h]}</b> · {group(p, h)}
+      <b>{t(label[p.city][0], label[p.city][1])}</b> · {t(group(p, h), group(p, h))}
       {hasStay(p) && p.start && (
         <>
           {' '}
-          · {h ? 'ठहरना' : 'Stay'} · {timeLabel(p, h)}
+          · {t('Stay', 'ठहरना')} · {timeLabel(p, h)}
         </>
       )}
-      {p.budget ? ' · ' + (h ? 'लगभग ' : 'Around ') + money(p.budget) : ''}
+      {p.budget ? ' · ' + t('Around ', 'लगभग ') + money(p.budget) : ''}
       <div>
         {p.items
           .map(
             (it) =>
-              (it.name || label[it.category][h]) +
+              (it.name || t(label[it.category][0], label[it.category][1])) +
               (it.qty > 1 ? ' × ' + it.qty : '') +
               (describe(it, h) ? ' (' + describe(it, h) + ')' : ''),
           )
@@ -307,6 +313,7 @@ export function Thread({
   send: (text: string) => Promise<boolean>
   admin?: boolean
 }) {
+  const t = useText(h)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   return (
@@ -315,7 +322,7 @@ export function Thread({
         {trip.notes.map((m, i) => (
           <div className={(m.author === 'owner') === admin ? 'bubble mine' : 'bubble'} key={i}>
             <small>
-              {m.author === 'owner' ? 'Sangam Yatra' : h ? 'यात्री' : 'Traveller'} ·{' '}
+              {m.author === 'owner' ? 'Sangam Yatra' : t('Traveller', 'यात्री')} ·{' '}
               {new Date(m.at).toLocaleString(h ? 'hi-IN' : 'en-IN', {
                 dateStyle: 'short',
                 timeStyle: 'short',
@@ -339,7 +346,7 @@ export function Thread({
         }}
       >
         <label>
-          {admin ? 'Reply' : h ? 'संदेश भेजें' : 'Message support'}
+          {admin ? 'Reply' : t('Message support', 'संदेश भेजें')}
           <textarea
             maxLength={1400}
             required
@@ -349,7 +356,7 @@ export function Thread({
           />
         </label>
         <button className="secondary" disabled={busy}>
-          {h ? 'भेजें' : 'Send message'}
+          {t('Send message', 'भेजें')}
         </button>
       </form>
     </>
@@ -364,6 +371,7 @@ export function CityButtons({
   h: number
   select: (c: City) => void
 }) {
+  const t = useText(h)
   return (
     <div className="pair">
       {(['gaya', 'bodh'] as City[]).map((c) => (
@@ -374,7 +382,7 @@ export function CityButtons({
           onClick={() => select(c)}
         >
           <span className={'photo ' + c} />
-          <b>{label[c][h]}</b>
+          <b>{t(label[c][0], label[c][1])}</b>
         </button>
       ))}
     </div>

@@ -1,4 +1,5 @@
 'use client'
+import { useText } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import {
   CreditCard,
@@ -45,7 +46,7 @@ export function DemoCheckout({
   const [stage, set] = useState<'review' | 'pay' | 'processing' | 'failed'>('review')
   const [fail, simulate] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const t = (en: string, hi: string) => (h ? hi : en)
+  const t = useText(h)
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current)
@@ -110,9 +111,9 @@ export function DemoCheckout({
             >
               <Icon />
               <span>
-                <b>{title[h]}</b>
+                <b>{t(title[0], title[1])}</b>
                 {id === 'UPI' && <span className="preferredPay">{t('Preferred', 'पहली पसंद')}</span>}
-                <small>{hint[h]}</small>
+                <small>{t(hint[0], hint[1])}</small>
               </span>
               {choice === id && <CircleCheck size={19} />}
             </button>
@@ -141,7 +142,7 @@ export function DemoCheckout({
   )
 }
 export function Receipt({ trip, h }: { trip: Trip; h: number }) {
-  const t = (a: string, b: string) => (h ? b : a)
+  const t = useText(h)
   const r = trip.demoReceipt
   if (!r) return null
   return (

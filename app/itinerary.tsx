@@ -1,4 +1,5 @@
 'use client'
+import { useText } from './i18n'
 import { useState } from 'react'
 import { ArrowUpRight, MapPin, Printer, Share2, Plus } from 'lucide-react'
 import {
@@ -15,6 +16,7 @@ import { directions, familyText, landmarks, orderedStops } from '../lib/itinerar
 import { TripSummary } from './ui'
 
 export function Directions({ city, h }: { city: City; h: number }) {
+  const t = useText(h)
   const [where, set] = useState(city)
   const [start, origin] = useState('')
   return (
@@ -27,22 +29,22 @@ export function Directions({ city, h }: { city: City; h: number }) {
             aria-pressed={where === c}
             onClick={() => set(c)}
           >
-            {label[c][h]}
+            {t(label[c][0], label[c][1])}
           </button>
         ))}
       </div>
       <label className="stack">
-        {h ? 'कहाँ से चलना है' : 'Starting point'}
+        {t('Starting point', 'कहाँ से चलना है')}
         <select value={start} onChange={(e) => origin(e.target.value)}>
-          <option value="">{h ? 'Google Maps में चुनें' : 'Choose in Google Maps'}</option>
+          <option value="">{t('Choose in Google Maps', 'Google Maps में चुनें')}</option>
           {[...landmarks.gaya, ...landmarks.bodh].map((k) => (
             <option value={k[0]} key={k[0]}>
-              {k[h]}
+              {t(k[0], k[1])}
             </option>
           ))}
         </select>
       </label>
-      <h3>{h ? 'मंज़िल चुनें' : 'Choose a destination'}</h3>
+      <h3>{t('Choose a destination', 'मंज़िल चुनें')}</h3>
       {landmarks[where]
         .filter((k) => k[0] !== start)
         .map((k) => (
@@ -54,7 +56,7 @@ export function Directions({ city, h }: { city: City; h: number }) {
             rel="noreferrer"
           >
             <MapPin />
-            {k[h]}
+            {t(k[0], k[1])}
             <ArrowUpRight />
           </a>
         ))}
@@ -81,7 +83,7 @@ export function Itinerary({
   plan: (c: City) => void
   maps: () => void
 }) {
-  const t = (a: string, b: string) => (h ? b : a)
+  const t = useText(h)
   const choices = (city: City) => {
     const unique: Plan[] = []
     for (const p of [carts[city], ...trips.map((s) => s.plan).filter((p) => p.city === city)]) {
@@ -127,7 +129,7 @@ export function Itinerary({
           const list = choices(c)
           return list.length ? (
             <label key={c}>
-              {label[c][h]}
+              {t(label[c][0], label[c][1])}
               <select
                 value={selected[c]}
                 onChange={(e) => {
@@ -150,7 +152,7 @@ export function Itinerary({
             <button key={c} className="secondary" onClick={() => plan(c)}>
               <Plus size={18} />
               {t('Plan for ', 'योजना बनाएं • ')}
-              {label[c][h]}
+              {t(label[c][0], label[c][1])}
             </button>
           )
         })}
@@ -203,7 +205,7 @@ export function Itinerary({
                     href={directions(k[0])}
                     key={k[0]}
                   >
-                    {k[h]}
+                    {t(k[0], k[1])}
                     <ArrowUpRight size={16} />
                   </a>
                 ))}

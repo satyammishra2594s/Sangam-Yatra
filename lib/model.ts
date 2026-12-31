@@ -60,6 +60,9 @@ export function services(city: City): Category[] {
 }
 export type Unit = 'unit' | 'night' | 'bed' | 'person' | 'vehicle' | 'km'
 export type Offer = Venue & {
+  partnerName?: string
+  lodgingType?: 'Hotel' | 'Dharamshala' | 'Other lodging'
+  promotion?: string
   id: string
   city: City
   category: Category | 'package'
@@ -138,6 +141,7 @@ export type Trip = {
   review?: string
 }
 export type AdminTrip = Trip & {
+  insights?: import('./insights').BookingInfo
   driverSearch?: string
   contact: string
   guest: string

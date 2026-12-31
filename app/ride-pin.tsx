@@ -1,4 +1,5 @@
 'use client'
+import { useText } from './i18n'
 import { useState, useEffect, useRef } from 'react'
 import { ArrowUpRight, Check } from 'lucide-react'
 import type { City } from '../lib/model'
@@ -26,7 +27,7 @@ export function RidePin({
   close: () => void
   gps?: Point & { accuracy: number }
 }) {
-  const t = (en: string, hi: string) => (h ? hi : en)
+  const t = useText(h)
   const [point, set] = useState<Point | undefined>(
     gps ? { lat: gps.lat, lng: gps.lng } : mode === 'map' ? current.point : undefined,
   )

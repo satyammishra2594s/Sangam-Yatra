@@ -1,3 +1,5 @@
+import { record, link, dashboard, upload, account, usageAvailable } from '../../../lib/telemetry'
+import { snapshot } from '../../../lib/insights'
 import { resolveMapShare } from '../../../lib/map-share'
 import { mealStops, savedMeals } from '../../../lib/meals'
 import { validRoute } from '../../../lib/travel'
@@ -60,6 +62,9 @@ const mealDetails = z.object({
   phone: z.union([phone, z.literal('')]).optional(),
 })
 const offer = z.object({
+  partnerName: z.string().trim().max(90).optional(),
+  promotion: z.string().trim().max(90).optional(),
+  lodgingType: z.enum(['Hotel', 'Dharamshala', 'Other lodging']).optional(),
   entrance: z.string().trim().max(220).optional(),
   mealPhone: z.union([phone, z.literal('')]).optional(),
   point: point.optional(),
@@ -125,6 +130,7 @@ function rate(r: NextRequest, group: string, max: number) {
 function publicTrip(r: Row<RecordTrip>, admin = false) {
   const {
     tokenHash,
+    insights,
     dispatch: ride,
     bookingRevision,
     providerCost,
@@ -143,6 +149,7 @@ function publicTrip(r: Row<RecordTrip>, admin = false) {
     ...(admin
       ? {
           providerCost,
+          insights: insights ? { ...insights, session: undefined } : undefined,
           expenses,
           received,
           refund,
@@ -224,7 +231,30 @@ export async function POST(req: NextRequest) {
         return response(offline)
       }
     }
+    if (op === 'usageAvailable') {
+      rate(req, 'usageAvailable', 100)
+      return response({ available: await usageAvailable() })
+    }
+    if (op === 'pulse') {
+      if ((!origin && req.headers.get('sec-fetch-site') !== 'same-origin') || raw.length > 1100)
+        fail(403)
+      rate(req, 'pulse', 100)
+      if (
+        req.headers.get('sec-gpc') !== '1' &&
+        req.headers.get('dnt') !== '1' &&
+        !/bot|spider|crawler/i.test(req.headers.get('user-agent') || '')
+      )
+        await record(data.visit, req.headers)
+      return response({ ok: true })
+    }
     const admin = await adminUser(req)
+    if (op === 'analytics' || op === 'tourismImport') {
+      if (!admin) fail(401)
+      rate(req, 'reports', 40)
+      if (op === 'analytics') return response(await dashboard(data.filter))
+      await upload(data)
+      return response({ ok: true })
+    }
     if (op === 'status') return response({ admin, ...(await ownerStatus()) })
     if (!ready() || (!admin && !(await hasOwner()))) fail(503)
     if (
@@ -296,6 +326,7 @@ export async function POST(req: NextRequest) {
       const { revision, ...rest } = entry
       if (new Set(rest.offers.map((i) => i.id)).size !== rest.offers.length) fail(400)
       for (const o of rest.offers) {
+        if (o.individual && o.individual < o.price) fail(400)
         if (o.category === 'package') {
           if (
             new Set(o.parts).size < 2 ||
@@ -379,6 +410,10 @@ export async function POST(req: NextRequest) {
       const [result] = await rows<RecordTrip>('trip', id, {
         ...customer,
         tokenHash: hash(key),
+        insights: {
+          lines: snapshot(requested, c.offers),
+          ...(admin && data.owner === true ? {} : link(data.visit, requested.city)),
+        },
         at,
         status: 'requested',
         amount: 0,
@@ -447,11 +482,7 @@ export async function POST(req: NextRequest) {
       t.status = next
       if (next === 'completed' || next === 'cancelled') delete t.dispatch
     } else if (op === 'costs' && asOwner) {
-      const stats = z
-        .object({ received: number, providerCost: number, expenses: number, refund: number })
-        .parse(data)
-      if (stats.refund > stats.received || stats.received > t.amount) fail(400)
-      Object.assign(t, stats)
+      account(t, data, at)
     } else if (op === 'accept' && !asOwner && t.status === 'quoted') {
       t.status = 'accepted'
     } else if (op === 'withdraw' && (t.status === 'requested' || t.status === 'quoted'))

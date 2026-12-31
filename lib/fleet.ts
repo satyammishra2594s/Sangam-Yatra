@@ -1,3 +1,4 @@
+import { snapshot } from './insights'
 import { randomBytes, randomUUID, createHash, timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
 import { ApiError, catalog, rows, type RecordTrip } from './store'
@@ -209,6 +210,11 @@ export async function fleet(op: string, data: Record<string, unknown>, owner: bo
   if (!data.accept) {
     job.until = 0
     await save()
+    // The driver decision is private. Never expose it through the ride response.
+    trip.insights ??= { lines: snapshot(trip.plan, []) }
+    trip.insights.declinedDrivers = [...(trip.insights.declinedDrivers || []), partner.name]
+    trip.bookingRevision ??= row.revision
+    await rows('trip', row.id, trip, row.revision)
     return { declined: true }
   }
   // Reserve the driver first using a compare-and-swap. The trip write also
@@ -218,6 +224,12 @@ export async function fleet(op: string, data: Record<string, unknown>, owner: bo
   delete partner.point
   pool.jobs = pool.jobs.filter((j) => j !== job)
   await save()
+  trip.insights ??= { lines: snapshot(trip.plan, []) }
+  const line = trip.insights.lines[trip.plan.items.indexOf(item)]
+  if (line) {
+    line.provider = partner.name
+    line.response = 'accepted'
+  }
   const result = await dispatch(
     'rideAssign',
     {

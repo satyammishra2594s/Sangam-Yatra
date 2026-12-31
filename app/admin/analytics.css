@@ -1,0 +1,272 @@
+.owner .reports {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+  --blue: #1444a0;
+  font-variant-numeric: tabular-nums;
+}
+.reportBanner,
+.reportHead,
+.reportNav,
+.live,
+.export,
+.reports summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.reportBanner,
+.reportHead {
+  justify-content: space-between;
+}
+.reportBanner {
+  background: radial-gradient(ellipse at top right, #305aba, transparent 75%), #081e46;
+  color: white;
+  border-radius: 22px;
+  padding: 26px;
+}
+.reportBanner h2 {
+  font: 550 clamp(26px, 4vw, 36px) var(--serif);
+  margin: 5px 0;
+}
+.owner .reportBanner small,
+.reportBanner span {
+  color: #d3e3ff;
+  font-size: 13px;
+}
+.reportBanner small {
+  letter-spacing: 0.14em;
+}
+.live {
+  border: 1px solid #ffffff45;
+  padding: 10px 15px;
+  border-radius: 24px;
+  background: #ffffff10;
+  font-size: 14px;
+  gap: 8px;
+}
+.live strong {
+  font-size: 21px;
+}
+.live button {
+  margin-left: 6px;
+}
+.reportFilters,
+.reportCards {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+.owner .reports label {
+  font-size: 13px;
+  min-width: 0;
+}
+.owner .reports :is(select, input) {
+  padding: 10px 8px;
+  min-width: 0;
+  width: 100%;
+  font-size: 14px;
+}
+.reportHead.presets {
+  justify-content: flex-start;
+}
+.export,
+.presets button,
+.reportNav button {
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 650;
+  padding: 6px 10px;
+  border-radius: 10px;
+  gap: 5px;
+}
+.export,
+.presets button {
+  background: var(--base);
+}
+.presets .export {
+  margin-left: auto;
+}
+.reportNav {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+  gap: 5px;
+}
+.reportNav button[aria-pressed='true'] {
+  background: var(--action);
+  color: white;
+}
+.reportNav button:hover,
+.reports .export:hover {
+  box-shadow: var(--shadow);
+}
+.reportCards {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.reportCards > div,
+.reportBox,
+.reportEmpty {
+  border: 1px solid #d6e3f5;
+  background: white;
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 5px 16px #264a8908;
+}
+.reportCards > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.reportCards span,
+.reports p {
+  color: var(--soft);
+  font-size: 14px;
+}
+.reportCards strong {
+  font-size: clamp(20px, 3vw, 28px);
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+.reportCards small,
+.reports small {
+  font-size: 12px;
+}
+.reportBox {
+  min-width: 0;
+}
+.reportHead h3 {
+  font-size: 18px;
+  flex: 1 1 160px;
+}
+.reportScroll {
+  overflow: auto;
+  max-height: 425px;
+  max-width: 100%;
+  margin-top: 12px;
+}
+.reportScroll table {
+  width: 100%;
+  font-size: 14px;
+  white-space: nowrap;
+  border-collapse: collapse;
+}
+.reportScroll :is(td, th) {
+  padding: 11px;
+  text-align: right;
+  border-bottom: 1px solid #e4edfb;
+}
+.reportScroll :is(td, th):first-child {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  background: white;
+  max-width: 175px;
+  white-space: normal;
+}
+.reportScroll th,
+.reportScroll th:first-child {
+  position: sticky;
+  top: 0;
+  background: var(--tint);
+  color: var(--blue);
+  z-index: 1;
+  font-size: 13px;
+}
+.reportScroll th:first-child {
+  z-index: 2;
+}
+.reportScroll tbody tr:hover {
+  background: #f5f9ff;
+}
+.owner .chart select {
+  width: auto;
+}
+.chart strong {
+  color: var(--blue);
+  font-size: 22px;
+}
+.plot {
+  height: 180px;
+  display: flex;
+  align-items: stretch;
+  background: repeating-linear-gradient(
+    0deg,
+    #e6efff 0px,
+    #e6efff 1px,
+    transparent 1px,
+    transparent 45px
+  );
+  border-bottom: 1px solid #bacdec;
+}
+.plot button {
+  min-width: 12px;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-inline: 1px;
+}
+.plot button.lit {
+  background: #edf3ff;
+}
+.plot span {
+  display: block;
+  background: #82aaf5;
+  width: 100%;
+  max-width: 60px;
+  border-radius: 5px 5px 0 0;
+}
+.plot .lit span {
+  background: var(--blue);
+}
+.plot span.negative {
+  background: #8459d5;
+}
+.reportEmpty {
+  box-shadow: none;
+  color: var(--soft);
+  font-size: 14px;
+  text-align: center;
+  padding: 24px;
+  margin-top: 12px;
+  border-style: dashed;
+}
+@media (max-width: 960px) {
+  .reportFilters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .owner:has(.reports) .actionbar {
+    position: static;
+  }
+  .reportFilters,
+  .reportCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reportCards > div,
+  .reportBox {
+    padding: 12px;
+  }
+  .reportBanner {
+    padding: 18px;
+  }
+  .reportNav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .reportNav button,
+  .presets button {
+    font-size: 13px;
+    padding: 9px 3px;
+  }
+  .reportScroll :is(td, th):first-child {
+    max-width: 110px;
+    min-width: 76px;
+  }
+  .reports .presets {
+    gap: 6px;
+  }
+}

@@ -1,4 +1,5 @@
 'use client'
+import { useText } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowLeft, Check, ChevronDown, ShoppingBag } from 'lucide-react'
 import {
@@ -32,7 +33,7 @@ function Ceremony({
   current?: Item
   save: (item: Item) => void
 }) {
-  const t = (a: string, b: string) => (h ? b : a)
+  const t = useText(h)
   const [item, pick] = useState<Item | undefined>(
     current || (!offers.length ? generic(kind) : undefined),
   )
@@ -63,7 +64,7 @@ function Ceremony({
           </span>
           <span className="pickPrice">
             <b>{money(o.price)}</b>
-            <small>{label[o.unit][h]}</small>
+            <small>{t(label[o.unit][0], label[o.unit][1])}</small>
           </span>
         </button>
       ))}
@@ -132,7 +133,7 @@ export function PlanDeck({
   finish: (p: Plan) => void
   preview: () => void
 }) {
-  const t = (a: string, b: string) => (h ? b : a)
+  const t = useText(h)
   const [direction, turn] = useState(1)
   const [error, warn] = useState('')
   const [settings, expand] = useState(false)
@@ -155,7 +156,7 @@ export function PlanDeck({
         : c === 'ride'
           ? t('Your ride', 'आपकी सवारी')
           : c
-            ? label[c][h]
+            ? t(label[c][0], label[c][1])
             : t('Review your choices', 'योजना जाँचें')
   const hints: Record<Category, string> = {
     stay: t(
@@ -235,11 +236,13 @@ export function PlanDeck({
     <div className="deck stack">
       <div className="deckTools">
         <button type="button" onClick={() => expand(!settings)} aria-expanded={settings}>
-          {group(p, h)} ·{' '}
+          {t(group(p, h), group(p, h))} ·{' '}
           {p.budget ? t('Around ', 'लगभग ') + money(p.budget) : t('Flexible budget', 'लचीला बजट')}
           <ChevronDown size={16} />
         </button>
-        <strong>{cost.total > 0 ? '≈ ' + money(cost.total) : label[p.city][h]}</strong>
+        <strong>
+          {cost.total > 0 ? '≈ ' + money(cost.total) : t(label[p.city][0], label[p.city][1])}
+        </strong>
       </div>
       {settings && (
         <div className="block stack">
@@ -364,7 +367,7 @@ export function PlanDeck({
                   !(c === 'kit' && !steps.includes('panda')) &&
                   !(c === 'guide' && steps.length === 1 && steps[0] === 'ride') && (
                     <button className="chip" key={c} onClick={() => addStep(c)}>
-                      + {label[c][h]}
+                      + {t(label[c][0], label[c][1])}
                     </button>
                   ),
               )}

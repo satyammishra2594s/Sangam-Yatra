@@ -1,4 +1,5 @@
 'use client'
+import { useText } from './i18n'
 import { useEffect, useState } from 'react'
 import { Car, Radio } from 'lucide-react'
 import { type Trip, request, estimate, money } from '../lib/model'
@@ -20,7 +21,7 @@ export function NearbyRequest({
   const [status, note] = useState(''),
     [search, set] = useState(false),
     [left, count] = useState(0)
-  const t = (a: string, b: string) => (h ? b : a)
+  const t = useText(h)
   useEffect(() => {
     if (!search) return
     let stopped = false,
@@ -111,7 +112,7 @@ export function NearbyRequest({
   )
 }
 export function DemoMatch({ trip, h }: { trip: Trip; h: number }) {
-  const t = (a: string, b: string) => (h ? b : a)
+  const t = useText(h)
   const it = trip.plan.items.find((i) => i.category === 'ride')
   const city = trip.plan.city,
     route = it?.choice?.route || usualRoute(city)

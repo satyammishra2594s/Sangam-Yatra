@@ -21,6 +21,8 @@ import {
 } from '../../lib/model'
 import { savedMeals } from '../../lib/meals'
 import { includesRide } from '../../lib/ride'
+import { Analytics } from './analytics'
+import { snapshot } from '../../lib/insights'
 import { Drivers } from './drivers'
 import { RideDesk } from './ride-desk'
 import type { Application, Catalog } from '../../lib/store'
@@ -34,6 +36,7 @@ type Dashboard = {
 type Operation = (action: string, body: object) => Promise<boolean>
 const sections = [
   'Requests',
+  'Analytics',
   'Assisted booking',
   'Listings',
   'Drivers',
@@ -121,7 +124,11 @@ function ListingForm({
       className="block stack"
       onSubmit={(e) => {
         e.preventDefault()
-        save({ ...o, id: o.id || crypto.randomUUID() })
+        save({
+          ...o,
+          individual: bundle || o.promotion?.trim() ? o.individual : 0,
+          id: o.id || crypto.randomUUID(),
+        })
       }}
     >
       <h2>{item.id ? 'Edit listing' : 'New listing'}</h2>
@@ -176,6 +183,38 @@ function ListingForm({
           maxLength={90}
           value={o.name}
           onChange={(e) => edit({ name: e.target.value })}
+        />
+      </label>
+      <label>
+        Provider or partner name
+        <input
+          value={o.partnerName || ''}
+          maxLength={90}
+          onChange={(e) => edit({ partnerName: e.target.value })}
+        />
+      </label>
+      {o.category === 'stay' && (
+        <label>
+          Lodging type
+          <select
+            value={o.lodgingType || ''}
+            onChange={(e) =>
+              edit({ lodgingType: (e.target.value || undefined) as Offer['lodgingType'] })
+            }
+          >
+            <option value="">Unspecified</option>
+            <option>Hotel</option>
+            <option>Dharamshala</option>
+            <option>Other lodging</option>
+          </select>
+        </label>
+      )}
+      <label>
+        Promotion name (optional)
+        <input
+          value={o.promotion || ''}
+          maxLength={90}
+          onChange={(e) => edit({ promotion: e.target.value })}
         />
       </label>
       <label>
@@ -380,6 +419,18 @@ function ListingForm({
           )}
         </>
       )}
+      {!bundle && o.promotion && (
+        <label>
+          Regular price before promotion (₹, optional)
+          <input
+            type="number"
+            min={o.price}
+            max={10000000}
+            value={o.individual || ''}
+            onChange={(e) => edit({ individual: +e.target.value })}
+          />
+        </label>
+      )}
       {bundle && (
         <>
           <strong>Select at least two services</strong>
@@ -462,6 +513,7 @@ function ListingForm({
   )
 }
 function TripPanel({ r, run }: { r: AdminTrip; run: Operation }) {
+  const allocations = r.insights?.lines || snapshot(r.plan, [])
   const stops = savedMeals(r)
   const send = (action: string, body: object) =>
     run(action, { owner: true, id: r.id, version: r.version, ...body })
@@ -658,7 +710,21 @@ function TripPanel({ r, run }: { r: AdminTrip; run: Operation }) {
             key={r.version}
             onSubmit={(e) => {
               const f = values(e)
-              send('costs', Object.fromEntries(amountFields.map((k) => [k, Number(f[k])])))
+              const optional = (k: string) => (f[k] ? Number(f[k]) : undefined)
+              send('costs', {
+                ...Object.fromEntries(amountFields.map((k) => [k, Number(f[k])])),
+                commission: optional('commission'),
+                mela: f.mela === 'on',
+                lines: allocations.map((l, i) => ({
+                  provider: f['provider' + i] || l.provider,
+                  response: f['response' + i] || undefined,
+                  rating: optional('rating' + i),
+                  complaints: optional('complaints' + i),
+                  paid: optional('paid' + i),
+                  cost: optional('cost' + i),
+                  refund: optional('refund' + i),
+                })),
+              })
             }}
           >
             <div className="pair">
@@ -680,6 +746,70 @@ function TripPanel({ r, run }: { r: AdminTrip; run: Operation }) {
               Record offline transactions only. Received cannot exceed the quote. Refunds cannot
               exceed receipts.
             </small>
+            <label>
+              Commission already included in receipts (₹)
+              <input
+                name="commission"
+                type="number"
+                min={0}
+                defaultValue={r.insights?.commission}
+              />
+            </label>
+            {r.plan.city === 'gaya' && (
+              <label className="check">
+                <input name="mela" type="checkbox" defaultChecked={r.insights?.mela} />
+                Pitrapaksha Mela booking
+              </label>
+            )}
+            <small>
+              Enter cumulative amounts. Include only documented feedback. For a multi-service
+              request, split receipts, costs and refunds exactly across all lines or leave all three
+              blank. Enter 0 where applicable.
+            </small>
+            {allocations.map((l, i) => (
+              <div className="block stack" key={i}>
+                <b>
+                  {r.plan.items[i].name || label[l.category][0]} · {l.type}
+                </b>
+                <label>
+                  Provider
+                  <input required maxLength={90} name={'provider' + i} defaultValue={l.provider} />
+                </label>
+                <label>
+                  Provider response
+                  <select name={'response' + i} defaultValue={l.response || ''}>
+                    <option value="">Unrecorded</option>
+                    <option value="accepted">Accepted</option>
+                    <option value="declined">Declined</option>
+                    <option value="cancelled">Provider cancelled</option>
+                  </select>
+                </label>
+                <div className="pair">
+                  {(['rating', 'complaints', 'paid', 'cost', 'refund'] as const)
+                    .filter((k) => allocations.length > 1 || k === 'rating' || k === 'complaints')
+                    .map((k) => (
+                      <label key={k}>
+                        {
+                          {
+                            rating: 'Customer rating / 5',
+                            complaints: 'Complaints',
+                            paid: 'Received ₹',
+                            cost: 'Provider cost ₹',
+                            refund: 'Refund ₹',
+                          }[k]
+                        }
+                        <input
+                          name={k + i}
+                          defaultValue={l[k]}
+                          type="number"
+                          min={k === 'rating' ? 1 : 0}
+                          max={k === 'rating' ? 5 : 10000000}
+                        />
+                      </label>
+                    ))}
+                </div>
+              </div>
+            ))}
             <button className="secondary">Save accounts</button>
           </form>
         </details>
@@ -1000,6 +1130,7 @@ export default function Owner() {
               </button>
             </div>
           )}
+          {tab === 'Analytics' && <Analytics refreshed={dashboard} />}
           {tab === 'Drivers' && <Drivers />}
           {tab === 'Requests' && (
             <section>
