@@ -10,7 +10,7 @@ import {
 
 export const visitLabels = {
   pinddaan: ['Pinddaan', 'पिंडदान'],
-  tourism: ['Tourism', 'पर्यटन'],
+  tourism: ['Sightseeing', 'घूमना'],
   local: ['Local travel', 'स्थानीय सफ़र'],
   temples: ['Temple visits', 'मंदिर दर्शन'],
 }
@@ -42,7 +42,7 @@ export function homeServices(city: City, visit: Visit) {
     .filter((c) => c !== 'kit' && (c !== 'panda' || visit.reasons.includes('pinddaan')))
     .slice(0, 4)
 }
-// Reconcile the editable draft only. The original cart stays intact until Review cart.
+// Reconcile the editable draft only. The original cart stays intact until Update cart.
 export function planForCards(p: Plan, cards: Category[], offers: Offer[]) {
   return stayDatesOnly(
     { ...p, items: p.items.filter((i) => i.category === 'package' || cards.includes(i.category)) },

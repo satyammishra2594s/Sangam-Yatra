@@ -28,18 +28,26 @@ export function orderedStops(plans: Plan[]) {
     .sort((a, b) => (a.start || '9999').localeCompare(b.start || '9999'))
 }
 // Share a deliberately small selection of fields. Never serialize the saved request or its key.
-export function familyText(plans: Plan[], h: number) {
+export function familyText(
+  plans: Plan[],
+  h: number,
+  t = (en: string, hi: string) => (h ? hi : en),
+) {
   const stops = orderedStops(plans)
   return [
     'Sangam Yatra',
-    h ? 'यात्रा योजना • बुकिंग की पुष्टि नहीं' : 'Travel plan • No booking confirmation',
+    t('Travel plan • No booking confirmation', 'यात्रा योजना • बुकिंग की पुष्टि नहीं'),
     ...stops.map((p) =>
       [
-        label[p.city][h],
-        p.start ? (h ? 'ठहरना · ' : 'Stay · ') + p.start + ' – ' + p.end : '',
-        p.adults + p.children + ' ' + (h ? 'यात्री' : 'travellers'),
-        p.budget ? (h ? 'लगभग ' : 'Around ') + money(p.budget) : '',
-        ...p.items.map((i) => (i.name || label[i.category][h]) + (i.qty > 1 ? ' × ' + i.qty : '')),
+        t(label[p.city][0], label[p.city][1]),
+        p.start ? t('Stay · ', 'ठहरना · ') + p.start + ' – ' + p.end : '',
+        p.adults + p.children + ' ' + t(p.adults + p.children === 1 ? 'person' : 'people', 'यात्री'),
+        p.budget ? t('Around ', 'लगभग ') + money(p.budget) : '',
+        ...p.items.map(
+          (i) =>
+            (i.name || t(label[i.category][0], label[i.category][1])) +
+            (i.qty > 1 ? ' × ' + i.qty : ''),
+        ),
         directions(landmarks[p.city][0][0]),
       ]
         .filter(Boolean)

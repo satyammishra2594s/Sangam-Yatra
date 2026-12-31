@@ -1,4 +1,5 @@
 'use client'
+import { offerDetails } from './languages'
 import { useText } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowLeft, Check, ChevronDown, ShoppingBag } from 'lucide-react'
@@ -59,7 +60,7 @@ function Ceremony({
           )}
           <span>
             <strong>{o.name}</strong>
-            <small>{o.info}</small>
+            <small>{offerDetails(o, t)}</small>
             {o.location && <small>{o.location}</small>}
           </span>
           <span className="pickPrice">
@@ -71,8 +72,8 @@ function Ceremony({
       {!offers.length && (
         <small>
           {t(
-            'No listings published yet. You can ask the team for a quote.',
-            'अभी सूची प्रकाशित नहीं हुई है। आप टीम से दर पूछ सकते हैं।',
+            'No options listed yet. Tell us what you need below.',
+            'अभी कोई विकल्प नहीं है। नीचे अपनी ज़रूरत लिखें।',
           )}
         </small>
       )}
@@ -150,9 +151,9 @@ export function PlanDeck({
   const cost = estimate(p, offers)
   const title = (c?: Category) =>
     c === 'panda'
-      ? t('Pinddaan with a Panda', 'पिंडदान के लिए पंडा जी')
+      ? t('Pinddaan with a priest', 'पंडा जी से पिंडदान')
       : c === 'stay'
-        ? t('Accommodation', 'ठहरने की जगह')
+        ? t('Places to stay', 'ठहरने की जगह')
         : c === 'ride'
           ? t('Your ride', 'आपकी सवारी')
           : c
@@ -160,7 +161,7 @@ export function PlanDeck({
             : t('Review your choices', 'योजना जाँचें')
   const hints: Record<Category, string> = {
     stay: t(
-      'Choose a hotel or a dharamshala (pilgrim guest house). Dates apply only to your stay.',
+      'Choose a hotel or a dharamshala (guest house for pilgrims). Only your stay needs dates.',
       'होटल या धर्मशाला चुनें। तारीखें सिर्फ़ ठहरने के लिए हैं।',
     ),
     panda: t(
@@ -172,19 +173,19 @@ export function PlanDeck({
       'पिकअप और मंज़िल चुनें, फिर किराया देखें। टोटो एक ई-रिक्शा है।',
     ),
     meal: hotel
-      ? t(
-          'Find food near ' +
-            hotel.name +
-            ' or use From my stay to order from the hotel if available.',
-          hotel.name + ' के आसपास भोजन खोजें या उपलब्ध होने पर होटल से मँगाएँ।',
+      ? hotel.name +
+        ' · ' +
+        t(
+          'Find food nearby or choose “From my stay” if your hotel has a menu.',
+          'आसपास खाना खोजें। होटल का मेन्यू हो तो “मेरे होटल से” चुनें।',
         )
       : t(
           'Find nearby restaurants or order from a hotel where you already have a room.',
           'आसपास भोजन खोजें या जिस होटल में ठहरे हैं वहाँ से मँगाएँ।',
         ),
     kit: t(
-      'Check what your priest supplies before choosing ritual materials.',
-      'सामग्री लेने से पहले पंडा जी से पूछें कि वे क्या लाएँगे।',
+      'Ask your priest what they bring before you choose supplies.',
+      'सामग्री चुनने से पहले पंडा जी से पूछें कि वे क्या लाएँगे।',
     ),
     guide: t(
       'Choose a guide if you want help exploring the area.',
@@ -237,7 +238,7 @@ export function PlanDeck({
       <div className="deckTools">
         <button type="button" onClick={() => expand(!settings)} aria-expanded={settings}>
           {t(group(p, h), group(p, h))} ·{' '}
-          {p.budget ? t('Around ', 'लगभग ') + money(p.budget) : t('Flexible budget', 'लचीला बजट')}
+          {p.budget ? t('Around ', 'लगभग ') + money(p.budget) : t('No budget set', 'बजट नहीं चुना')}
           <ChevronDown size={16} />
         </button>
         <strong>
@@ -250,7 +251,7 @@ export function PlanDeck({
           <Budget p={p} h={h} change={updated} budgets={budgets} />
           {kind && (
             <button className="secondary" onClick={suggest}>
-              {t('Suggest remaining services for my budget', 'बजट के अनुसार बाकी सेवाएँ सुझाएँ')}
+              {t('Suggest options near my budget', 'बजट के आसपास के विकल्प दिखाएँ')}
             </button>
           )}
           <button className="text" onClick={() => expand(false)}>
@@ -285,24 +286,24 @@ export function PlanDeck({
                 {step === 0 ? t('Change services', 'सेवाएँ बदलें') : t('Previous', 'पिछला')}
               </button>
               <button className="chip" onClick={() => keep()}>
-                {picked.length ? t('Remove & skip', 'हटाएँ और छोड़ें') : t('Skip for now', 'अभी छोड़ें')}
+                {picked.length ? t('Remove and skip', 'हटाकर छोड़ें') : t('Skip for now', 'अभी छोड़ें')}
                 <ArrowRight size={16} />
               </button>
             </div>
             {!demo && !options.length && (
               <button className="secondary" onClick={preview}>
-                {t('Try the planner with sample listings', 'नमूना सूची के साथ योजना आज़माएँ')}
+                {t('Try this with demo options', 'डेमो के विकल्प देखें')}
               </button>
             )}
             {picked.length > 0 && (
               <div className="summary">
                 {picked.map((i) => (
                   <p key={i.id}>
-                    {i.name || title(kind)} {describe(i, h)}
+                    {i.name || title(kind)} {describe(i, h, t)}
                   </p>
                 ))}
                 <button className="text" onClick={() => move(step + 1)}>
-                  {t('Keep selection & continue', 'चयन रखें और आगे बढ़ें')}
+                  {t('Keep this and continue', 'इसे रखकर आगे बढ़ें')}
                 </button>
               </div>
             )}
@@ -333,8 +334,8 @@ export function PlanDeck({
           <>
             <p className="soft">
               {t(
-                'Tap any step to change your choices or add a skipped service. Prices are in Indian rupees (₹).',
-                'चुनाव बदलने या छोड़ी हुई सेवा जोड़ने के लिए कोई भी चरण चुनें। दरें भारतीय रुपये में हैं।',
+                'Tap a step to change it. Tap Update cart to keep your choices. Prices are in Indian rupees (₹).',
+                'बदलने के लिए कोई भी कदम दबाएँ। अपनी पसंद रखने के लिए कार्ट बदलें दबाएँ। कीमतें भारतीय रुपये (₹) में हैं।',
               )}
             </p>
             {steps.map((c, i) => {
@@ -348,7 +349,7 @@ export function PlanDeck({
                       {choices.length
                         ? choices
                             .map((it) =>
-                              [it.name || t('Quote requested', 'दर पूछें'), describe(it, h)]
+                              [it.name || t('Price needed', 'कीमत पूछनी है'), describe(it, h, t)]
                                 .filter(Boolean)
                                 .join(' · '),
                             )
@@ -385,7 +386,7 @@ export function PlanDeck({
             </b>
             {p.items.length ? (
               <button className="primary" onClick={() => finish(p)}>
-                {t('Review cart', 'कार्ट देखें')}
+                {t('Update cart', 'कार्ट बदलें')}
                 <ShoppingBag size={18} />
               </button>
             ) : (

@@ -9,59 +9,60 @@ export const phrases: Record<string, [string, string]> = {
   ],
   'Stay · ': ['ที่พัก · ', '住宿 · '],
   'Around ': ['ประมาณ ', '约'],
-  'Enquiry only. Please confirm availability and total price.': [
-    'สอบถามเท่านั้น โปรดยืนยันที่ว่างและราคารวม',
-    '仅供询价，请确认是否有空位及总价。',
+  'Please check the price and availability. This is an enquiry only.': [
+    'ขอสอบถามราคาและที่ว่างเท่านั้น',
+    '仅询问价格及是否有空位，尚未预订。',
   ],
   'Trip details copied': ['คัดลอกรายละเอียดแล้ว', '行程详情已复制'],
   'Demo complete. No details were sent.': ['จบการสาธิต ไม่ได้ส่งข้อมูล', '演示结束，未发送资料'],
   'Application received for review': ['รับใบสมัครแล้ว รอตรวจสอบ', '已收到申请，等待审核'],
-  'Check your contact and service details.': [
-    'ตรวจสอบข้อมูลติดต่อและบริการ',
-    '请检查联系方式与服务详情',
+  'Check your name, phone number and choices. Use the country code and digits only.': [
+    'ตรวจสอบชื่อและบริการ ใส่เบอร์โทรพร้อมรหัสประเทศโดยไม่เว้นวรรค',
+    '请检查姓名和所选服务。电话号码请加国家区号，不留空格。',
   ],
-  'Could not send. Check the connection and availability. Your plan is unchanged.': [
-    'ส่งไม่ได้ โปรดตรวจการเชื่อมต่อและบริการ แผนยังเหมือนเดิม',
-    '发送失败，请检查网络与服务状态。计划未更改。',
+  'We couldn’t send this. Check your internet and try again. Your plan is still here.': [
+    'ส่งไม่ได้ โปรดตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง แผนยังอยู่ที่นี่',
+    '发送失败。请检查网络后重试，行程仍在这里。',
   ],
-  'Ride tracking preview': ['ตัวอย่างติดตามรถ', '行程追踪预览'],
+  'See how tracking works': ['ดูตัวอย่างการติดตามรถ', '查看行程跟踪示例'],
   Menu: ['เมนู', '菜单'],
-  'Select destination': ['เลือกจุดหมาย', '选择目的地'],
+  'Choose a city': ['เลือกเมือง', '选择城市'],
+  'Change your stay dates above.': ['เปลี่ยนวันเข้าที่พักและวันออกด้านบน', '可在上方更改入住和退房日期。'],
   'Stay dates': ['วันที่เข้าพัก', '住宿日期'],
   'Local rides': ['รถในพื้นที่', '本地用车'],
   'Review ride': ['ตรวจสอบการเดินทาง', '核对行程'],
   People: ['จำนวนคน', '人数'],
-  'Approx. budget': ['งบโดยประมาณ', '大致预算'],
+  'Trip budget': ['งบทั้งทริป', '行程预算'],
   'Plan my Yatra': ['วางแผนเดินทาง', '规划行程'],
-  'Yatra packages': ['แพ็กเกจท่องเที่ยว', '旅行套餐'],
-  'Pinddaan · Pandas': ['พิธีปิณฑทาน · พราหมณ์', '祭祖仪式 · 祭司'],
+  'Plan my trip': ['วางแผนเดินทาง', '规划行程'],
+  'Trip packages': ['แพ็กเกจเที่ยว', '行程套餐'],
   Service: ['บริการ', '服务'],
   Cart: ['ตะกร้า', '购物车'],
-  'Booking help': ['ช่วยจอง', '预订帮助'],
+  'Get help': ['ขอความช่วยเหลือ', '获取帮助'],
   'My trips': ['การเดินทางของฉัน', '我的行程'],
   Favourites: ['รายการโปรด', '收藏'],
   'List your service': ['ลงทะเบียนบริการ', '入驻平台'],
-  'Preview checkout': ['ดูตัวอย่างการชำระเงิน', '预览结算'],
-  'Request a quote': ['ขอราคา', '申请报价'],
+  'Demo checkout': ['ทดลองจอง', '模拟结算'],
+  'Ask for price and availability': ['สอบถามราคาและที่ว่าง', '询问价格和余位'],
   'Trip details': ['รายละเอียดการเดินทาง', '行程详情'],
   Compare: ['เปรียบเทียบ', '比较'],
-  'Family itinerary': ['แผนเที่ยวครอบครัว', '家庭行程'],
+  'Family trip plan': ['แผนครอบครัว', '家庭行程'],
   'Maps & directions': ['แผนที่และเส้นทาง', '地图与路线'],
   'Privacy & terms': ['ความเป็นส่วนตัวและเงื่อนไข', '隐私与条款'],
   'All services': ['บริการทั้งหมด', '全部服务'],
-  'Example traveller · Sharma family. Please use fictional information only.': [
-    'ตัวอย่างครอบครัวชาร์มา ใช้ข้อมูลสมมติเท่านั้น',
-    '示例旅客为夏尔马一家。请只填写虚构资料。',
+  'Demo only. We’ll use a sample name. Please leave out personal details.': [
+    'ใช้ชื่อสมมติในการสาธิต อย่าใส่ข้อมูลส่วนตัว',
+    '演示使用虚构姓名，请勿填写个人信息。',
   ],
   'Your name': ['ชื่อของคุณ', '您的姓名'],
   'Phone with country code': ['โทรศัพท์พร้อมรหัสประเทศ', '电话号码（含国家区号）'],
-  'New requests are paused. You can still save and share your plan.': [
-    'หยุดรับคำขอชั่วคราว คุณยังบันทึกและแชร์แผนได้',
-    '暂不接受新请求，仍可保存和分享计划。',
+  'Requests are paused. You can still save or share your plan.': [
+    'พักรับคำขอชั่วคราว ยังบันทึกหรือแชร์แผนได้',
+    '暂时无法提交申请，仍可保存或分享行程。',
   ],
-  'Online enquiries are not open yet. Save your plan or share it with your family.': [
-    'ยังไม่เปิดสอบถามออนไลน์ บันทึกแผนหรือแชร์กับครอบครัวได้',
-    '暂未开放在线咨询，您可以保存计划或分享给家人。',
+  'You can’t send a request right now. Save or share your plan and try later.': [
+    'ตอนนี้ยังส่งคำขอไม่ได้ บันทึกหรือแชร์แผนแล้วลองใหม่ภายหลัง',
+    '暂时无法发送请求，请先保存或分享行程，稍后再试。',
   ],
   'Each destination has its own cart. Your selections stay on this device.': [
     'แต่ละจุดหมายมีตะกร้าแยกกัน รายการจะอยู่ในอุปกรณ์นี้',
@@ -72,46 +73,46 @@ export const phrases: Record<string, [string, string]> = {
   Home: ['หน้าหลัก', '首页'],
   Help: ['ช่วยเหลือ', '帮助'],
   Navigation: ['เมนูหลัก', '导航'],
-  'Pitch demo': ['ตัวอย่างการจอง', '演示'],
+  'Demo · No real bookings': ['ทดลองเท่านั้น ไม่มีการจองจริง', '演示模式 · 不会实际预订'],
   Restart: ['เริ่มใหม่', '重新开始'],
   'Exit demo': ['ออกจากตัวอย่าง', '退出演示'],
   'Switch colour mode': ['เปลี่ยนธีม', '切换主题'],
-  'Pinddaan in Gaya Ji · Visits to Bodh Gaya': [
-    'พิธีปิณฑทานในคยา · เยือนพุทธคยา',
-    '伽耶祭祖 · 探访菩提伽耶',
+  'Pinddaan in Gaya · Switch cities for Bodh Gaya': [
+    'พิธีปิณฑทานที่คยา · เปลี่ยนเมืองเพื่อดูพุทธคยา',
+    '在伽耶祭祖 · 可切换至菩提伽耶',
   ],
   'Explore Bodh Gaya · Local rides and stays': [
     'เที่ยวพุทธคยา · รถและที่พัก',
     '探索菩提伽耶 · 交通与住宿',
   ],
   'Auto & Toto': ['รถสามล้อและโตโต', '三轮车与电动三轮车'],
-  'Choose ₹': ['เลือก ₹', '选择 ₹'],
+  Optional: ['ไม่บังคับ', '选填'],
   Pinddaan: ['ปิณฑทาน', '祭祖仪式'],
   'Call for booking help': ['โทรขอความช่วยเหลือเรื่องจอง', '致电咨询预订'],
-  'Try a sample booking': ['ทดลองจอง', '体验模拟预订'],
+  'Try a booking demo': ['ทดลองจอง', '体验模拟预订'],
   'Owner sign-in': ['เจ้าของเข้าสู่ระบบ', '业主登录'],
   Services: ['บริการ', '服务'],
   Plan: ['แผน', '计划'],
   Review: ['ตรวจสอบ', '核对'],
   'Open cart': ['เปิดตะกร้า', '打开购物车'],
-  'Demo · Sample prices only. No real reservations.': [
-    'สาธิต · ราคาตัวอย่างเท่านั้น ไม่มีการจองจริง',
-    '演示价格，不会实际预订',
+  'Demo only · Sample prices. No money taken or bookings made.': [
+    'สาธิตด้วยราคาตัวอย่าง ไม่มีการหักเงินหรือจองจริง',
+    '仅演示 · 价格为示例，不扣款，不实际预订。',
   ],
   'Local ride · Auto & Toto': ['รถในพื้นที่ · รถสามล้อและโตโต', '本地出行 · 三轮车与电动三轮车'],
   'Ride now': ['เรียกรถเลย', '立即叫车'],
   'Switch city': ['เปลี่ยนเมือง', '切换城市'],
-  'For residents and visitors. A Toto is an electric rickshaw. This ride is separate from your cart.':
+  'Choose where to start and where to go. A Toto is an electric rickshaw. This ride stays separate from your cart.':
     [
-      'สำหรับคนในพื้นที่และผู้มาเยือน โตโตคือรถสามล้อไฟฟ้า เที่ยวนี้แยกจากตะกร้า',
-      '居民和游客均可使用。Toto 是电动三轮车，此行程独立于购物车。',
+      'เลือกจุดรับและปลายทาง โตโต้คือรถสามล้อไฟฟ้า เที่ยวนี้แยกจากตะกร้า',
+      '选择上车点和目的地。Toto 是电动三轮车，本次用车单独办理。',
     ],
-  'Local booking is not open yet. Try sample fares and a simulated ride below.': [
-    'ยังไม่เปิดจองในพื้นที่ ลองดูราคาตัวอย่างและจำลองการเดินทาง',
-    '尚未开放本地预订，可在下方查看示例车费并模拟乘车。',
+  'Live rides are unavailable. These fares are examples. No driver will come.': [
+    'ขณะนี้ยังเรียกรถจริงไม่ได้ ค่าโดยสารเป็นตัวอย่าง ไม่มีรถมารับ',
+    '暂时无法叫车。车费仅供演示，不会有司机来接。',
   ],
   'Continue in demo': ['ลองต่อในโหมดสาธิต', '继续演示'],
-  'Track a booked ride': ['ติดตามรถที่จอง', '追踪已预订的车辆'],
+  'Track my ride': ['ติดตามรถของฉัน', '跟踪我的车辆'],
   Done: ['เสร็จสิ้น', '完成'],
   'A Panda is a local priest who helps families perform Pinddaan to honour their ancestors. Extra offerings are voluntary.':
     [
@@ -119,12 +120,12 @@ export const phrases: Record<string, [string, string]> = {
       '当地祭司可协助家庭举行祭祖仪式，额外供奉自愿。',
     ],
   'Compare & save favourites': ['เปรียบเทียบและบันทึกรายการโปรด', '比较并收藏'],
-  'No verified listings for this service yet. Add it to your plan to request a price later.': [
-    'ยังไม่มีบริการที่ยืนยัน เพิ่มในแผนเพื่อขอราคาภายหลัง',
-    '暂无已核实的服务，可先加入计划，稍后询价。',
+  'No options listed yet. Add what you need to your plan to ask about it later.': [
+    'ยังไม่มีรายการ เพิ่มสิ่งที่ต้องการในแผนเพื่อสอบถามภายหลัง',
+    '暂无选项，可将需求加入行程，稍后询问。',
   ],
-  'Prefer a custom quote?': ['ต้องการราคาตามความต้องการไหม', '需要定制报价吗？'],
-  Customise: ['ปรับแต่ง', '自定义'],
+  'Need something else?': ['ต้องการอย่างอื่นไหม', '还有其他需求吗？'],
+  'Change options': ['เปลี่ยนตัวเลือก', '更改选项'],
   'Tap the heart on a published service to save it here.': [
     'แตะหัวใจที่บริการเพื่อบันทึกที่นี่',
     '点按服务旁的爱心即可收藏',
@@ -132,18 +133,21 @@ export const phrases: Record<string, [string, string]> = {
   'This listing is no longer available.': ['บริการนี้ไม่พร้อมให้จองแล้ว', '该服务已下架'],
   'Booked individually': ['จองแยก', '单独预订'],
   Save: ['ประหยัด', '节省'],
-  'Customise a suggested itinerary. Prices and availability need confirmation.': [
-    'ปรับแผนที่แนะนำ ต้องยืนยันราคาและที่ว่าง',
-    '可自定义推荐行程，价格及余位需确认。',
+  'Choose a package and make changes. We still need to confirm the price and availability.': [
+    'เลือกและปรับแพ็กเกจ ราคาและที่ว่างยังต้องรอยืนยัน',
+    '选择套餐后可以修改。价格和余位仍需确认。',
   ],
-  'Your cart is empty for this city. Start with a service or customise a package.': [
-    'ตะกร้าเมืองนี้ยังว่าง เลือกบริการหรือปรับแพ็กเกจ',
-    '此城市的购物车为空，请选择服务或定制套餐。',
+  'Your cart is empty in this city. Add a service or choose a package.': [
+    'ตะกร้าของเมืองนี้ยังว่าง เลือกบริการหรือแพ็กเกจ',
+    '这个城市的购物车是空的，请添加服务或选择套餐。',
   ],
-  'Try a sample cart': ['ลองใช้ตะกร้าตัวอย่าง', '体验示例购物车'],
+  'Try a demo cart': ['ลองใช้ตะกร้าตัวอย่าง', '试用演示购物车'],
   Stay: ['ที่พัก', '住宿'],
   Estimate: ['ประมาณการ', '估价'],
-  'Priced items only': ['เฉพาะรายการที่มีราคา', '仅含已标价项目'],
+  'Total so far · Some prices are missing': [
+    'ยอดตอนนี้ · บางรายการยังไม่มีราคา',
+    '当前小计 · 部分项目待报价',
+  ],
   'Matches your estimate': ['ตรงกับงบโดยประมาณ', '符合预算'],
   ' above your target': [' เกินงบ', ' 高于预算'],
   ' below your target': [' ต่ำกว่างบ', ' 低于预算'],
@@ -151,76 +155,72 @@ export const phrases: Record<string, [string, string]> = {
     'ไม่พร้อมให้บริการ โปรดลบหรือเปลี่ยนรายการ',
     '暂不可用，请删除或替换此项',
   ],
-  'Price on request': ['สอบถามราคา', '需询价'],
+  'Price to be checked': ['รอสอบถามราคา', '价格待确认'],
   'Remove ': ['ลบ ', '移除'],
   'Choose language': ['เลือกภาษา', '选择语言'],
   'Choose your pickup and destination': ['เลือกจุดรับและจุดหมาย', '选择上车点与目的地'],
-  'Customise ': ['ปรับแต่ง ', '自定义'],
+  'Edit ': ['แก้ไข', '修改'],
   'Order from my stay': ['สั่งจากที่พัก', '从住处点餐'],
   Kits: ['ชุดเครื่องบูชา', '祭祀用品'],
   Ceremonies: ['พิธี', '仪式'],
   Packages: ['แพ็กเกจ', '套餐'],
-  'Your hotel has changed. Update the meal to dine in or choose the new hotel’s menu.': [
-    'คุณเปลี่ยนโรงแรม กรุณาเลือกทานที่ร้านหรือเลือกเมนูโรงแรมใหม่',
-    '酒店已更改，请改为堂食或选择新酒店的菜单。',
+  'You changed hotels. Choose food from your new hotel or eat at the restaurant.': [
+    'คุณเปลี่ยนที่พักแล้ว เลือกอาหารจากที่พักใหม่หรือกินที่ร้าน',
+    '已更换酒店，请重新选择酒店餐食或到店用餐。',
   ],
   'For stays, the estimate includes at least one night.': [
     'ประมาณการที่พักอย่างน้อยหนึ่งคืน',
     '住宿估价至少按一晚计算。',
   ],
-  'Sample checkout only. No payment or reservation will be made.': [
-    'ทดลองชำระเงินเท่านั้น ไม่มีการชำระเงินหรือจองจริง',
-    '仅模拟结算，不会实际付款或预订。',
+  'Demo only. No money will be taken. Nothing will be booked.': [
+    'สาธิตเท่านั้น ไม่หักเงินและไม่จองจริง',
+    '仅供演示，不扣款，不实际预订。',
   ],
-  'Your request will be checked before any booking. No payment now.': [
-    'ตรวจสอบคำขอก่อนจอง ยังไม่ต้องจ่าย',
-    '预订前会审核请求，现在无需付款。',
+  'Ask for a price first. Sending a request doesn’t book anything or take payment.': [
+    'สอบถามราคาก่อน การส่งคำขอยังไม่มีการจองหรือหักเงิน',
+    '请先询价。发送请求不会预订或扣款。',
   ],
-  'Purchase · Demo only': ['ซื้อ · สาธิตเท่านั้น', '购买 · 仅演示'],
-  Purchase: ['ซื้อ', '购买'],
-  'Save trip on this device': ['บันทึกแผนในอุปกรณ์นี้', '保存行程到此设备'],
+  'Try demo payment · ₹0': ['ทดลองชำระเงิน · ₹0', '体验模拟付款 · ₹0'],
+  'Start demo checkout': ['เริ่มทดลองจอง', '开始模拟结算'],
+  'Save on this device': ['บันทึกในเครื่องนี้', '保存到本设备'],
   'Share plan': ['แชร์แผน', '分享计划'],
   'Edit my plan': ['แก้ไขแผน', '编辑计划'],
   'Add a service': ['เพิ่มบริการ', '添加服务'],
   'Estimated fare': ['ค่าโดยสารโดยประมาณ', '预估车费'],
   'Edit ride': ['แก้ไขการเดินทาง', '更改行程'],
-  'Travelling on behalf of someone? Enter their name.': [
-    'จองให้ผู้อื่นหรือไม่ ระบุชื่อผู้เดินทาง',
-    '代他人预订？请填写旅客姓名。',
+  'Booking for someone else? Their name (optional)': [
+    'จองให้คนอื่นใช่ไหม ใส่ชื่อผู้เดินทางได้',
+    '替他人预订？可填写出行人姓名',
   ],
   'Other requests (optional)': ['คำขออื่น ๆ (ถ้ามี)', '其他要求（可选）'],
   'I have permission to share these details for this trip and receive a callback.': [
     'ฉันได้รับอนุญาตให้แชร์ข้อมูลนี้เพื่อเดินทางและรับสายตอบกลับ',
     '我已获准分享本次行程资料并接听回电。',
   ],
-  'Keep this device to view replies. This sends an enquiry only.': [
-    'ใช้อุปกรณ์นี้ดูคำตอบ นี่เป็นเพียงการสอบถาม',
-    '请使用此设备查看回复。此次仅发送咨询。',
+  'This is an enquiry only. No payment. Open My trips in this browser to see replies.': [
+    'เป็นเพียงการสอบถาม ไม่มีการชำระเงิน ดูคำตอบในการเดินทางของฉันด้วยเบราว์เซอร์นี้',
+    '仅为咨询，无需付款。请在此浏览器打开“我的行程”查看回复。',
   ],
-  'Review purchase': ['ตรวจสอบรายการซื้อ', '核对订单'],
-  'Send request': ['ส่งคำขอ', '提交请求'],
-  'Private to this browser. Clearing its data removes access here.': [
-    'เฉพาะเบราว์เซอร์นี้ หากล้างข้อมูลจะเข้าถึงไม่ได้',
-    '仅此浏览器可见。清除数据将失去访问权限。',
+  'Review demo order': ['ดูรายการตัวอย่าง', '核对演示订单'],
+  'Send enquiry': ['ส่งคำถาม', '发送咨询'],
+  'Use this browser to come back. Clearing browser data removes access here.': [
+    'กลับมาดูด้วยเบราว์เซอร์นี้ หากล้างข้อมูลจะเปิดดูที่นี่ไม่ได้',
+    '请使用此浏览器查看。清除浏览器数据后将无法在此查看。',
   ],
   'No saved plans or requests yet.': ['ยังไม่มีแผนหรือคำขอ', '暂无已保存的计划或请求'],
-  'Saved plan • Unbooked': ['แผนที่บันทึก • ยังไม่ได้จอง', '已保存计划 · 未预订'],
+  'Saved plan · Not booked': ['บันทึกแผนแล้ว · ยังไม่ได้จอง', '已保存行程 · 未预订'],
   'Status & messages': ['สถานะและข้อความ', '状态与消息'],
-  'Load into cart': ['โหลดใส่ตะกร้า', '载入购物车'],
+  'Put back in cart': ['ใส่กลับในตะกร้า', '放回购物车'],
   'Delete saved trip': ['ลบแผนที่บันทึก', '删除已保存行程'],
   'Try ride tracking': ['ทดลองติดตามรถ', '体验车辆追踪'],
   'Plan a trip': ['วางแผนการเดินทาง', '规划旅行'],
   'Support hours': ['เวลาให้บริการ', '客服时间'],
-  'Call for help with a quote or an existing trip.': [
-    'โทรขอใบเสนอราคาหรือสอบถามทริปของคุณ',
-    '致电询价或咨询已有行程',
+  'Call to ask about prices or a trip.': ['โทรสอบถามราคาหรือทริป', '致电咨询价格或行程。'],
+  'Phone help is unavailable right now.': ['ตอนนี้ยังไม่มีบริการทางโทรศัพท์', '暂时无法提供电话帮助。'],
+  'Want us to call? Add a service to your cart and send an enquiry with your number.': [
+    'อยากให้เราโทรกลับไหม เพิ่มบริการในตะกร้าแล้วส่งคำถามพร้อมเบอร์โทร',
+    '需要回电？将服务加入购物车，发送咨询时留下电话号码。',
   ],
-  'Telephone support is not available yet.': ['ยังไม่มีบริการทางโทรศัพท์', '暂未开通电话服务'],
-  'To ask for a callback, add a service and request a quote in Cart. For updates, open your request in My trips.':
-    [
-      'หากต้องการให้โทรกลับ เพิ่มบริการและขอราคาในตะกร้า ดูความคืบหน้าในรายการเดินทาง',
-      '如需回电，请添加服务并在购物车中询价。在“我的行程”查看进度。',
-    ],
   'Applications are reviewed before publication.': ['ตรวจใบสมัครก่อนเผยแพร่', '申请将在发布前审核'],
   'Service, locality and rates': ['บริการ พื้นที่ และราคา', '服务、地区和价格'],
   'Submit application': ['ส่งใบสมัคร', '提交申请'],
@@ -237,15 +237,15 @@ export const phrases: Record<string, [string, string]> = {
       '您可选择是否共享位置。OpenStreetMap 能看到查看的区域。打开路线会与 Google 地图共享选定地点。使用短链接时，服务器将向 Google 查询标记。',
     ],
   'Prices and confirmation': ['ราคาและการยืนยัน', '价格和确认'],
-  'Plans are estimates. Only an explicit confirmation secures arrangements. Check inclusions, provider availability, early arrival fees and cancellation terms in your quote. Voluntary dakshina is separate. No online payments are collected here.':
+  'Wait for “Confirmed” in My trips before you travel. Check the price, what’s included, availability, early arrival fees and cancellation rules. Extra gifts to the priest are optional. We don’t take online payments here.':
     [
-      'แผนนี้เป็นการประมาณ ต้องยืนยันอย่างชัดเจนก่อนจอง ตรวจสอบสิ่งที่รวมไว้ ที่ว่าง ค่าเช็กอินก่อนเวลา และเงื่อนไขยกเลิก ค่าถวายเป็นไปโดยสมัครใจ ที่นี่ไม่เก็บเงินออนไลน์',
-      '计划仅为估算，明确确认后才算预订。请核对包含项目、余位、提前入住费用和取消条款。额外供奉自愿。此处不收取在线付款。',
+      'ก่อนเดินทาง รอให้การเดินทางของฉันขึ้นว่ายืนยันแล้ว ตรวจราคา สิ่งที่รวม ที่ว่าง ค่าเข้าพักก่อนเวลาและกฎการยกเลิก การให้เงินเพิ่มแก่พราหมณ์เป็นความสมัครใจ ที่นี่ไม่รับชำระเงินออนไลน์',
+      '出发前请等待“我的行程”显示已确认。请核对价格、包含的服务、余位、提前入住费用及取消规则。额外供奉出于自愿。这里不收取在线付款。',
     ],
   'The destination artwork is illustrative.': ['ภาพจุดหมายเป็นภาพประกอบ', '目的地图片仅供参考'],
-  'Browser storage unavailable. Changes may be lost.': [
-    'เบราว์เซอร์บันทึกไม่ได้ การเปลี่ยนแปลงอาจสูญหาย',
-    '无法使用浏览器存储，更改可能丢失',
+  'This browser can’t save changes. Keep a copy of your plan.': [
+    'เบราว์เซอร์นี้บันทึกไม่ได้ โปรดเก็บสำเนาแผนไว้',
+    '此浏览器无法保存更改，请保留行程副本。',
   ],
   'Arrange a family ritual with a priest and puja supplies.': [
     'จัดพิธีครอบครัวพร้อมพราหมณ์และเครื่องบูชา',
@@ -263,25 +263,25 @@ export const phrases: Record<string, [string, string]> = {
     'เยี่ยมชมวัดมหาโพธิ์และวัดใกล้เคียง',
     '参访摩诃菩提寺及附近寺院',
   ],
-  'What brings you here?': ['มาเพื่ออะไร', '您的来访目的是什么？'],
-  'Select all that apply': ['เลือกได้หลายข้อ', '可多选'],
-  Accommodation: ['ที่พัก', '住宿'],
-  'Panda (priest)': ['ปัณฑา (พราหมณ์)', '当地祭司'],
+  'Why are you visiting?': ['มาเพื่ออะไร', '来这里做什么？'],
+  'Pick one or more': ['เลือกได้หลายข้อ', '可多选'],
+  'Places to stay': ['ที่พัก', '住宿'],
+  'Panda (local priest)': ['พราหมณ์ท้องถิ่น', '当地祭司'],
   'Which services do you need?': ['ต้องการบริการใดบ้าง', '您需要哪些服务？'],
-  'Choose any combination. You can skip a service later.': [
-    'เลือกได้หลายอย่าง หรือข้ามบริการภายหลัง',
-    '可自由组合，稍后也能跳过服务',
+  'Tick what you need. You can skip any step later.': [
+    'เลือกสิ่งที่ต้องการ ข้ามขั้นตอนภายหลังได้',
+    '勾选所需服务，稍后可跳过任一步。',
   ],
   'Left out of this plan': ['ไม่รวมในแผนนี้', '未纳入此计划'],
-  'Your cart changes only when you choose Review cart.': [
-    'ตะกร้าจะเปลี่ยนเมื่อคุณเลือกตรวจสอบตะกร้าเท่านั้น',
-    '选择核对购物车后才会更新购物车。',
+  'Your cart changes only when you tap “Update cart”.': [
+    'ตะกร้าจะเปลี่ยนเมื่อแตะ “อัปเดตตะกร้า” เท่านั้น',
+    '点击“更新购物车”后才会更改购物车。',
   ],
   'Existing packages stay in your cart.': ['แพ็กเกจเดิมยังอยู่ในตะกร้า', '原有套餐将保留在购物车'],
   Continue: ['ถัดไป', '继续'],
-  'No listings published yet. You can ask the team for a quote.': [
-    'ยังไม่มีรายการ ขอราคาจากทีมงานได้',
-    '暂无上架服务，可向团队询价。',
+  'No options listed yet. Tell us what you need below.': [
+    'ยังไม่มีรายการ ระบุสิ่งที่ต้องการด้านล่าง',
+    '暂无选项，请在下方填写需求。',
   ],
   'Preferred language or ritual details (optional)': [
     'ภาษาหรือรายละเอียดพิธี (ถ้ามี)',
@@ -289,12 +289,12 @@ export const phrases: Record<string, [string, string]> = {
   ],
   'Items you need (optional)': ['สิ่งที่ต้องการ (ถ้ามี)', '所需物品（可选）'],
   'Save & continue': ['บันทึกและไปต่อ', '保存并继续'],
-  'Pinddaan with a Panda': ['ทำพิธีปิณฑทานกับพราหมณ์', '请祭司主持祭祖仪式'],
+  'Pinddaan with a priest': ['พิธีปิณฑทานกับพราหมณ์', '请祭司主持祭祖仪式'],
   'Your ride': ['รถของคุณ', '您的车辆'],
   'Review your choices': ['ตรวจสอบตัวเลือก', '核对选择'],
-  'Choose a hotel or a dharamshala (pilgrim guest house). Dates apply only to your stay.': [
-    'เลือกโรงแรมหรือบ้านพักผู้แสวงบุญ วันที่ใช้เฉพาะที่พัก',
-    '选择酒店或朝圣者旅舍，日期仅适用于住宿。',
+  'Choose a hotel or a dharamshala (guest house for pilgrims). Only your stay needs dates.': [
+    'เลือกโรงแรมหรือธรรมศาลา (ที่พักผู้แสวงบุญ) ระบุวันที่เฉพาะที่พัก',
+    '选择酒店或香客旅舍，仅住宿需要日期。',
   ],
   'A Panda is a local priest who helps families perform Pinddaan, a Hindu ritual to honour ancestors. Any extra offering is voluntary.':
     [
@@ -310,9 +310,9 @@ export const phrases: Record<string, [string, string]> = {
     'หาร้านใกล้คุณหรือสั่งอาหารจากโรงแรมที่พักอยู่',
     '查找附近餐厅或从已入住的酒店点餐',
   ],
-  'Check what your priest supplies before choosing ritual materials.': [
-    'สอบถามพราหมณ์ว่ามีอะไรให้แล้วก่อนเลือกเครื่องบูชา',
-    '选择祭祀用品前请询问祭司已提供哪些物品',
+  'Ask your priest what they bring before you choose supplies.': [
+    'ถามพราหมณ์ว่าจะเตรียมอะไรให้ก่อนเลือกของทำพิธี',
+    '请先问祭司会准备什么，再选择用品。',
   ],
   'Choose a guide if you want help exploring the area.': [
     'เลือกไกด์หากต้องการคนพาเที่ยว',
@@ -323,90 +323,99 @@ export const phrases: Record<string, [string, string]> = {
     '购物车最多容纳25项，请先移除一项',
   ],
   'The cart holds up to 25 choices.': ['ตะกร้ารับได้ 25 รายการ', '购物车最多容纳25项'],
-  'Flexible budget': ['งบยืดหยุ่น', '预算灵活'],
-  'Suggest remaining services for my budget': ['แนะนำบริการที่เหลือตามงบ', '按预算推荐其他服务'],
+  'No budget set': ['ยังไม่ตั้งงบ', '未设预算'],
+  'Suggest options near my budget': ['แนะนำตัวเลือกใกล้งบ', '推荐接近预算的选项'],
   'Step ': ['ขั้นที่ ', '步骤'],
   'Change services': ['เปลี่ยนบริการ', '更改服务'],
   Previous: ['ก่อนหน้า', '上一步'],
-  'Remove & skip': ['ลบแล้วข้าม', '移除并跳过'],
+  'Remove and skip': ['นำออกแล้วข้าม', '移除并跳过'],
   'Skip for now': ['ข้ามไปก่อน', '暂时跳过'],
-  'Try the planner with sample listings': ['ทดลองวางแผนด้วยรายการตัวอย่าง', '使用示例服务体验规划'],
-  'Keep selection & continue': ['ใช้ตัวเลือกนี้และไปต่อ', '保留选择并继续'],
-  'Tap any step to change your choices or add a skipped service. Prices are in Indian rupees (₹).':
+  'Try this with demo options': ['ลองใช้ตัวเลือกสาธิต', '试用演示选项'],
+  'Keep this and continue': ['เก็บไว้แล้วไปต่อ', '保留并继续'],
+  'Tap a step to change it. Tap Update cart to keep your choices. Prices are in Indian rupees (₹).':
     [
-      'แตะแต่ละขั้นเพื่อแก้ไขหรือเพิ่มบริการที่ข้าม ราคาเป็นรูปีอินเดีย (₹)',
-      '点按步骤即可修改或补选服务，价格为印度卢比（₹）。',
+      'แตะขั้นตอนเพื่อแก้ไข แล้วแตะอัปเดตตะกร้าเพื่อเก็บตัวเลือก ราคาเป็นรูปีอินเดีย (₹)',
+      '点按步骤可修改选择，点击更新购物车以保存。价格以印度卢比（₹）显示。',
     ],
-  'Quote requested': ['ขอราคาแล้ว', '已询价'],
+  'Price needed': ['ต้องสอบถามราคา', '待询价'],
   'Skipped · Add': ['ข้ามแล้ว · เพิ่ม', '已跳过 · 添加'],
   'Your other cart items are included.': ['รวมรายการอื่นในตะกร้าแล้ว', '已包含购物车内其他项目'],
   'Estimated total': ['รวมโดยประมาณ', '预计总价'],
   'Priced items': ['รายการมีราคา', '已标价项目'],
-  'Review cart': ['ตรวจสอบตะกร้า', '核对购物车'],
+  'Update cart': ['อัปเดตตะกร้า', '更新购物车'],
   'Choose a service': ['เลือกบริการ', '选择服务'],
   Pickup: ['จุดรับ', '上车点'],
   'Drop-off': ['จุดส่ง', '下车点'],
   'Choose a point on the map': ['เลือกจุดบนแผนที่', '在地图上选点'],
-  'Import Google Maps pin': ['นำเข้าหมุด Google Maps', '导入谷歌地图标记'],
+  'Paste a Google Maps link': ['วางลิงก์ Google Maps', '粘贴 Google 地图链接'],
   'Swap stops': ['สลับจุด', '交换起终点'],
-  'Pin pickup': ['ปักหมุดรับ', '标记上车点'],
-  'Pin drop': ['ปักหมุดส่ง', '标记下车点'],
+  'Set pickup on map': ['ปักหมุดจุดรับ', '在地图上选上车点'],
+  'Set drop-off on map': ['ปักหมุดปลายทาง', '在地图上选下车点'],
   'Round trip': ['ไปกลับ', '往返'],
   'One way': ['เที่ยวเดียว', '单程'],
-  'Check route': ['ตรวจเส้นทาง', '查看路线'],
-  'Estimated distance uses straight-line distance plus 30%. Roads and final fares may differ. Only submit a pinned route if you want to share it with the ride team.':
+  'See route in Google Maps': ['ดูเส้นทางใน Google Maps', '在 Google 地图查看路线'],
+  'We add 30% to the direct distance to estimate the route. Road distance and fare may change. Sending a request shares your pins with the ride team.':
     [
-      'ประมาณระยะทางจากเส้นตรงบวก 30% ถนนจริงและค่าโดยสารอาจต่างกัน ส่งเส้นทางเมื่อยินดีแชร์กับทีมรถเท่านั้น',
-      '距离为直线距离加30%，实际路程和费用可能不同。仅在同意与用车团队分享时提交路线。',
+      'เราบวก 30% จากระยะทางเส้นตรงเพื่อประมาณระยะทาง ระยะจริงและค่าโดยสารอาจต่างกัน เมื่อส่งคำขอ ทีมรถจะเห็นหมุดของคุณ',
+      '我们用直线距离加 30% 估算路程。实际里程和车费可能不同。提交请求会将所选位置发给用车团队。',
     ],
   'Added to plan': ['เพิ่มในแผนแล้ว', '已添加至计划'],
   'Added to cart': ['ใส่ตะกร้าแล้ว', '已加入购物车'],
-  'Just a ride? Book an auto or Toto': [
-    'ต้องการแค่รถใช่ไหม จองสามล้อหรือโตโต',
-    '只需用车？预订三轮车或电动三轮车',
+  'Just need a ride? Choose an auto or Toto': [
+    'ต้องการแค่รถใช่ไหม เลือกออโต้หรือโตโต้',
+    '只想乘车？选择机动或电动三轮车',
   ],
-  'Choose two different local stops at least 50 m apart, within 200 km.': [
-    'เลือกจุดในพื้นที่สองจุดที่ห่างกัน 50 ม. ถึง 200 กม.',
-    '请选择相距50米至200公里的两个本地地点',
+  'Change one stop. The two places must be 50 m to 200 km apart and in the service area.': [
+    'เปลี่ยนจุดหนึ่ง ทั้งสองจุดต้องอยู่ในพื้นที่บริการและห่างกัน 50 เมตรถึง 200 กม.',
+    '请更换一个地点。两地须在服务区内，相距 50 米至 200 公里。',
   ],
-  'With dining': ['มีอาหาร', '含餐饮'],
+  'Has a restaurant': ['มีร้านอาหาร', '有餐厅'],
   'Find food near': ['หาอาหารใกล้', '查找附近餐饮'],
   'My stay': ['ที่พักของฉัน', '我的住处'],
   'My position': ['ตำแหน่งของฉัน', '我的位置'],
-  'Straight-line distance': ['ระยะทางแนวตรง', '直线距离'],
-  'Find a dish or restaurant': ['ค้นหาเมนูหรือร้านอาหาร', '搜索菜品或餐厅'],
-  'Already staying at': ['พักอยู่ที่', '已入住'],
-  'Select your hotel': ['เลือกโรงแรมของคุณ', '选择您的酒店'],
-  'Only food will be added. The hotel will verify your stay before delivery.': [
-    'เพิ่มเฉพาะอาหาร โรงแรมจะตรวจสอบการเข้าพักก่อนส่ง',
-    '仅添加餐食。送餐前酒店将核实入住信息。',
+  'Direct distance. The road may be longer.': [
+    'ระยะเส้นตรง ทางจริงอาจไกลกว่า',
+    '这是直线距离，实际路程可能更长。',
   ],
-  'No published options here yet.': ['ยังไม่มีรายการที่เผยแพร่', '暂无上架选项'],
-  'Explore sample options & prices': ['ดูตัวอย่างบริการและราคา', '查看示例服务及价格'],
-  'No menu matches. Try another place or request a dish.': [
-    'ไม่พบเมนู ลองร้านอื่นหรือระบุอาหารที่ต้องการ',
-    '未找到符合的菜单，请换一家或提出菜品要求',
+  'Find a dish or restaurant': ['ค้นหาเมนูหรือร้านอาหาร', '搜索菜品或餐厅'],
+  'Where are you staying?': ['คุณพักที่ไหน', '您住在哪家酒店？'],
+  'Select your hotel': ['เลือกโรงแรมของคุณ', '选择您的酒店'],
+  'You’re adding food only. The hotel will check you’re staying there before delivery.': [
+    'เพิ่มเฉพาะอาหาร โรงแรมจะตรวจสอบการเข้าพักก่อนส่ง',
+    '只添加餐食，酒店会在送餐前核实入住信息。',
+  ],
+  'No options listed here yet. Tell us what you need below.': [
+    'ยังไม่มีตัวเลือก ระบุสิ่งที่ต้องการด้านล่าง',
+    '暂无选项，请在下方填写需求。',
+  ],
+  'See demo choices and prices': ['ดูตัวเลือกและราคาตัวอย่าง', '查看演示选项和价格'],
+  'No matches. Try another name or change the filter.': [
+    'ไม่พบรายการ ลองใช้ชื่ออื่นหรือเปลี่ยนตัวกรอง',
+    '未找到匹配项，请尝试其他名称或更改筛选条件。',
   ],
   'Local kitchen': ['ร้านอาหารท้องถิ่น', '当地餐馆'],
   'Directions to ': ['เส้นทางไป ', '前往'],
   'Room service available': ['ส่งถึงห้องได้', '可送餐到房'],
-  'No stay with a published menu here.': ['ไม่มีเมนูจากที่พัก', '此处暂无公布菜单的住宿'],
+  'No menus found. Turn off the restaurant filter to see other stays.': [
+    'ไม่พบเมนู ยกเลิกตัวกรองร้านอาหารเพื่อดูที่พักอื่น',
+    '未找到菜单，请取消餐厅筛选以查看其他住宿。',
+  ],
   'Choose a vehicle': ['เลือกรถ', '选择车辆'],
   'Toto · Electric rickshaw': ['โตโต · สามล้อไฟฟ้า', 'Toto · 电动三轮车'],
   ' seats': [' ที่นั่ง', ' 座'],
   ' per room': [' ต่อห้อง', ' 每间房'],
   'On-site dining': ['มีร้านอาหารในที่พัก', '店内餐饮'],
-  fare: ['ค่าโดยสาร', '车费'],
+  'estimated fare': ['ค่าโดยสารโดยประมาณ', '预估车费'],
   'stay total': ['รวมค่าที่พัก', '住宿总额'],
   'Request another dish': ['ขอเมนูอื่น', '要求其他菜品'],
-  'Request a custom quote': ['ขอราคาพิเศษตามความต้องการ', '申请定制报价'],
+  'Describe what you need': ['บอกสิ่งที่ต้องการ', '说明您的需求'],
   'See profile': ['ดูรายละเอียด', '查看详情'],
   beds: ['เตียง', '床位'],
   Rooms: ['ห้อง', '房间'],
-  Servings: ['จำนวนที่', '份数'],
-  'How would you like it?': ['ต้องการรับอาหารแบบไหน', '请选择用餐方式'],
-  'Dine in': ['ทานที่ร้าน', '堂食'],
-  Takeaway: ['รับกลับ', '自取'],
+  Plates: ['จำนวนจาน', '份数'],
+  'How will you get your food?': ['รับอาหารแบบไหน', '如何用餐？'],
+  'Eat at the restaurant': ['กินที่ร้าน', '到店用餐'],
+  'Pick up my food': ['รับกลับเอง', '到店自取'],
   'Deliver to my room': ['ส่งที่ห้อง', '送到房间'],
   'Guide language': ['ภาษาของไกด์', '导游语言'],
   Hours: ['ชั่วโมง', '小时'],
@@ -416,29 +425,32 @@ export const phrases: Record<string, [string, string]> = {
   'Meal time': ['เวลาอาหาร', '用餐时间'],
   'Pickup time (optional)': ['เวลารับ (ถ้ามี)', '上车时间（可选）'],
   'Meeting time (optional)': ['เวลานัด (ถ้ามี)', '见面时间（可选）'],
-  'Dish or dietary preferences': ['อาหารที่ต้องการหรือข้อจำกัด', '菜品或饮食要求'],
+  'What would you like to eat? Any foods to avoid?': [
+    'อยากกินอะไร มีอะไรที่ต้องเลี่ยงไหม',
+    '想吃什么？有哪些忌口？',
+  ],
   'Places to visit & meeting point': ['สถานที่เยี่ยมชมและจุดนัดพบ', '参观地点与集合点'],
   'Pickup details or luggage': ['รายละเอียดจุดรับหรือสัมภาระ', '上车详情或行李'],
   'Room preferences': ['ความต้องการเกี่ยวกับห้องพัก', '房间偏好'],
   'Save to cart': ['บันทึกลงตะกร้า', '保存至购物车'],
-  Quote: ['ขอราคา', '报价'],
+  'Price pending': ['รอราคา', '待报价'],
   'Add & keep browsing': ['เพิ่มและเลือกต่อ', '添加并继续浏览'],
-  'Purchase summary': ['สรุปการซื้อ', '购买摘要'],
-  'Continue to payment': ['ไปชำระเงิน', '前往支付'],
+  'Demo order summary': ['สรุปรายการตัวอย่าง', '演示订单摘要'],
+  'Choose a demo payment method': ['เลือกวิธีทดลองชำระเงิน', '选择模拟支付方式'],
   'Cancel sample purchase': ['ยกเลิกการซื้อตัวอย่าง', '取消模拟购买'],
   'Simulating payment…': ['กำลังจำลองการชำระเงิน…', '正在模拟支付…'],
   'No money will be taken.': ['ไม่มีการหักเงินจริง', '不会扣款'],
-  'Simulated payment failed. Nothing was charged. Try again or choose another method.': [
-    'จำลองการชำระเงินไม่สำเร็จ ไม่มีการหักเงิน ลองอีกครั้งหรือเปลี่ยนวิธี',
-    '模拟支付失败，未扣款。请重试或更换方式。',
+  'Demo payment failed. ₹0 charged. Try again or choose another way to pay.': [
+    'ทดลองชำระเงินไม่สำเร็จ หัก ₹0 ลองอีกครั้งหรือเลือกวิธีอื่น',
+    '模拟付款失败，扣款 ₹0。请重试或换一种方式。',
   ],
   'Sample total': ['ยอดรวมตัวอย่าง', '示例总价'],
   Preferred: ['แนะนำ', '首选'],
-  'Simulation only. No bank, payment app or card details needed.': [
-    'สาธิตเท่านั้น ไม่ต้องใช้ข้อมูลธนาคาร แอปชำระเงิน หรือบัตร',
-    '仅作演示，无需银行、支付应用或银行卡资料',
+  'Demo only. You won’t be charged. Never enter a PIN or bank details here.': [
+    'สาธิตเท่านั้น ไม่หักเงิน ห้ามกรอกรหัส PIN หรือข้อมูลธนาคารที่นี่',
+    '仅供演示，不会扣款。请勿在此输入密码或银行信息。',
   ],
-  'Simulate payment': ['จำลองการชำระเงิน', '模拟支付'],
+  'Try demo payment': ['ทดลองจ่าย', '模拟付款'],
   UPI: ['UPI', 'UPI'],
   'Back to summary': ['กลับไปหน้าสรุป', '返回摘要'],
   'Show a failed payment and retry': ['แสดงตัวอย่างจ่ายไม่สำเร็จแล้วลองใหม่', '演示支付失败与重试'],
@@ -447,28 +459,28 @@ export const phrases: Record<string, [string, string]> = {
   'Sample amount': ['ยอดเงินตัวอย่าง', '示例金额'],
   Method: ['วิธีชำระเงิน', '支付方式'],
   'Demo reference': ['เลขอ้างอิงตัวอย่าง', '演示编号'],
-  'Could not update. Refresh to see the latest status.': [
-    'อัปเดตไม่ได้ โปรดรีเฟรชเพื่อดูสถานะล่าสุด',
-    '更新失败，请刷新查看最新状态',
+  'We couldn’t update this trip. Tap Refresh to check it before trying again.': [
+    'อัปเดตไม่ได้ แตะรีเฟรชเพื่อตรวจสอบก่อนลองใหม่',
+    '更新失败。请先点击刷新查看最新状态再重试。',
   ],
   Refresh: ['รีเฟรช', '刷新'],
   'Track sample ride': ['ติดตามรถตัวอย่าง', '追踪示例车辆'],
   'Finish sample trip & review': ['จบทริปตัวอย่างและรีวิว', '结束模拟行程并评价'],
-  'Awaiting availability and pricing. Nothing has been booked yet.': [
-    'รอราคาและตรวจสอบที่ว่าง ยังไม่มีการจอง',
-    '正在确认价格及余位，尚未预订',
+  'We’ll check the price and availability. Nothing is booked yet. Check here for a reply.': [
+    'เราจะตรวจราคาและที่ว่าง ยังไม่ได้จอง กลับมาดูคำตอบที่นี่',
+    '我们会查询价格和余位。尚未预订，请回到这里查看回复。',
   ],
-  'Quoted total': ['ยอดตามใบเสนอราคา', '报价总额'],
-  'Accept quote and terms': ['ยอมรับราคาและเงื่อนไข', '接受报价及条款'],
-  'Quote accepted. Awaiting final confirmation.': [
-    'รับราคาแล้ว รอยืนยันครั้งสุดท้าย',
-    '已接受报价，等待最终确认',
+  'Price offered': ['ราคาที่เสนอ', '报价'],
+  'Accept price and terms': ['ยอมรับราคาและเงื่อนไข', '接受价格和条款'],
+  'You accepted the price. Wait for “Confirmed” before you travel.': [
+    'คุณยอมรับราคาแล้ว รอให้ขึ้นว่ายืนยันแล้วก่อนเดินทาง',
+    '已接受价格，请等到显示已确认后再出发。',
   ],
   'Withdraw this request?': ['ถอนคำขอนี้หรือไม่', '撤回此请求？'],
   'Withdraw request': ['ถอนคำขอ', '撤回请求'],
-  'Send any changes or cancellation requests below.': [
-    'ส่งคำขอแก้ไขหรือยกเลิกด้านล่าง',
-    '请在下方提交变更或取消请求',
+  'Need to change or cancel? Send a message below.': [
+    'ต้องการแก้ไขหรือยกเลิก ส่งข้อความด้านล่าง',
+    '需要更改或取消？请在下方留言。',
   ],
   'Verify this trip': ['ตรวจสอบการจอง', '核验行程'],
   'Print demo receipt': ['พิมพ์ใบเสร็จตัวอย่าง', '打印模拟收据'],
@@ -476,16 +488,15 @@ export const phrases: Record<string, [string, string]> = {
   'Rate this trip': ['ให้คะแนนทริปนี้', '评价此次行程'],
   'Submit review': ['ส่งรีวิว', '提交评价'],
   'Where do I get my meal?': ['รับอาหารได้ที่ไหน', '我在哪里取餐？'],
-  'Sample locations only. No food will be prepared.': [
-    'สถานที่ตัวอย่างเท่านั้น ไม่มีการเตรียมอาหารจริง',
-    '仅为示例地点，不会实际备餐',
+  'Demo only. No food will be prepared. Please don’t go to this address.': [
+    'สาธิตเท่านั้น ไม่มีการทำอาหาร อย่าเดินทางไปที่อยู่นี้',
+    '仅演示，不会备餐，请勿前往示例地址。',
   ],
-  'Wait for booking confirmation before leaving. Check the address and serving time in your quote.':
-    [
-      'รอการยืนยันการจองก่อนออกเดินทาง ตรวจสอบที่อยู่และเวลาอาหารในใบเสนอราคา',
-      '请等预订确认后再出发，核对报价中的地址及供餐时间。',
-    ],
-  'Ask about my meal': ['สอบถามเรื่องอาหาร', '咨询我的餐食'],
+  'Wait for confirmation before you go. Check the place and meal time here first.': [
+    'รอการยืนยันก่อนออกไป ตรวจสถานที่และเวลาอาหารที่นี่',
+    '请先等候确认，在这里核对地点和用餐时间后再出发。',
+  ],
+  'Write a message about my meal': ['เขียนข้อความถามเรื่องอาหาร', '留言询问餐食'],
   'Find this again in My trips → Status & messages. Save a screenshot for offline use.': [
     'ดูอีกครั้งใน การเดินทางของฉัน → สถานะและข้อความ บันทึกภาพหน้าจอไว้ดูเมื่อไม่มีอินเทอร์เน็ต',
     '可在“我的行程 → 状态与消息”再次查看。建议截图以便离线使用。',
@@ -500,25 +511,25 @@ export const phrases: Record<string, [string, string]> = {
       'รอในห้องพัก ยืนยันเลขห้องกับแผนกต้อนรับเป็นการส่วนตัวและถามเวลาส่ง',
       '请在房间等候，私下与酒店前台确认房号，并询问送达时间。',
     ],
-  'Go to the takeaway counter. Show your reference and check the dishes before leaving.': [
-    'ไปที่เคาน์เตอร์รับกลับ แสดงเลขจองและตรวจอาหารก่อนออกจากร้าน',
-    '请前往外带柜台，出示预订编号，离开前核对菜品。',
+  'Show your booking number at the pickup counter. Check your food before you leave.': [
+    'แสดงเลขจองที่จุดรับ ตรวจอาหารก่อนออกจากร้าน',
+    '请在取餐柜台出示预订号，离开前核对餐食。',
   ],
-  'Show your booking reference at the entrance and ask where to sit.': [
-    'แสดงเลขจองที่ทางเข้าแล้วสอบถามที่นั่ง',
-    '请在入口出示预订编号并询问座位',
+  'Show your booking number at the entrance and ask where to sit.': [
+    'แสดงเลขจองที่ทางเข้าแล้วถามว่าต้องนั่งที่ไหน',
+    '在门口出示预订号，询问座位。',
   ],
   'Requested meal': ['อาหารที่ขอ', '所需餐食'],
-  'Kitchen to be confirmed': ['รอยืนยันร้านอาหาร', '餐厅待确认'],
+  'Restaurant details pending': ['รอข้อมูลร้านอาหาร', '餐厅信息待确认'],
   'Requested time': ['เวลาที่ขอ', '要求时间'],
   'Hotel instructions': ['คำแนะนำจากโรงแรม', '酒店说明'],
   'Booking reference': ['เลขอ้างอิงการจอง', '预订编号'],
-  'Missing details? Ask support to confirm the exact place and time first.': [
-    'ข้อมูลไม่ครบใช่ไหม ให้ฝ่ายช่วยเหลือยืนยันสถานที่และเวลาแน่นอนก่อน',
-    '资料不全？请先让客服确认准确地点及时间。',
+  'Place or time missing? Message us here before you leave.': [
+    'ไม่เห็นสถานที่หรือเวลาใช่ไหม ส่งข้อความถามเราก่อนออกเดินทาง',
+    '缺少地点或时间？出发前请在这里留言询问。',
   ],
-  Walk: ['เดิน', '步行'],
-  'By road': ['นั่งรถ', '驾车'],
+  'Walking route': ['เส้นทางเดิน', '步行路线'],
+  'Driving route': ['เส้นทางรถ', '驾车路线'],
   'Google Maps preview only. Do not travel to this sample address.': [
     'ตัวอย่าง Google Maps เท่านั้น อย่าเดินทางไปที่อยู่ตัวอย่างนี้',
     '仅供预览谷歌地图，请勿前往此示例地址',
@@ -528,7 +539,7 @@ export const phrases: Record<string, [string, string]> = {
     '谷歌地图将打开目的地，请选择起点并核对路线',
   ],
   'Hide destination card': ['ซ่อนบัตรจุดหมาย', '隐藏目的地卡片'],
-  'Show driver in Hindi': ['แสดงภาษาฮินดีให้คนขับดู', '向司机出示印地语卡片'],
+  'Show the driver this address in Hindi': ['แสดงที่อยู่ภาษาฮินดีให้คนขับดู', '向司机出示印地语地址'],
   'Call the kitchen': ['โทรหาร้านอาหาร', '致电餐厅'],
   'Delivery to your hotel room. Confirm the room with reception.': [
     'ส่งถึงห้องพัก โปรดยืนยันห้องกับแผนกต้อนรับ',
@@ -536,13 +547,13 @@ export const phrases: Record<string, [string, string]> = {
   ],
   'Collect at the takeaway counter.': ['รับที่เคาน์เตอร์อาหารกลับบ้าน', '请在外带柜台取餐'],
   'Eat at the venue.': ['ทานที่ร้าน', '在店内用餐'],
-  'No nearby driver is available. Try again or ask booking help for a phone assignment.': [
-    'ไม่มีรถว่างใกล้คุณ ลองใหม่หรือขอให้ฝ่ายจองเรียกรถทางโทรศัพท์',
-    '附近暂无可用司机，请重试或联系客服通过电话调度',
+  'No nearby driver is free. Try again or ask for help in My trips.': [
+    'ไม่มีคนขับว่างใกล้คุณ ลองอีกครั้งหรือขอความช่วยเหลือในการเดินทางของฉัน',
+    '附近暂无空闲司机，请重试或在“我的行程”中求助。',
   ],
-  'Request sent to the nearest available driver.': [
-    'ส่งคำขอให้คนขับที่ว่างใกล้ที่สุดแล้ว',
-    '已向附近最近的空闲司机发送请求',
+  'We’ve asked the nearest available driver. Wait for them to accept.': [
+    'ส่งคำขอให้คนขับว่างที่ใกล้ที่สุดแล้ว รอคนขับตอบรับ',
+    '已向最近的空闲司机发出请求，请等待接单。',
   ],
   'Ride status changed or connection interrupted. Refresh to check.': [
     'สถานะรถเปลี่ยนหรือการเชื่อมต่อขาด โปรดรีเฟรช',
@@ -550,10 +561,10 @@ export const phrases: Record<string, [string, string]> = {
   ],
   'Search stopped.': ['หยุดค้นหาแล้ว', '已停止搜索'],
   'Check the latest ride status.': ['ตรวจสอบสถานะรถล่าสุด', '查看最新用车状态'],
-  'For pickup now. A verified driver can see the stops and group size. Keep this window open for automatic retries.':
+  'Ready to leave now? The driver can see both stops and the number of people. Keep this page open while we try drivers.':
     [
-      'รับทันที คนขับที่ยืนยันแล้วเห็นจุดรับส่งและจำนวนคน เปิดหน้านี้ไว้เพื่อลองใหม่อัตโนมัติ',
-      '立即接驾。认证司机可查看起终点和人数。请保持窗口开启以便自动重试。',
+      'พร้อมเดินทางตอนนี้ไหม คนขับจะเห็นทั้งสองจุดและจำนวนคน เปิดหน้านี้ไว้ระหว่างที่เราหาคนขับ',
+      '现在出发吗？司机可查看上下车点及人数。寻找司机时请保持此页面打开。',
     ],
   'Cancel search': ['ยกเลิกการค้นหา', '取消搜索'],
   'Searching…': ['กำลังค้นหา…', '正在搜索…'],
@@ -580,10 +591,10 @@ export const phrases: Record<string, [string, string]> = {
   'Street, shop or gate (optional)': ['ถนน ร้าน หรือประตู (ถ้ามี)', '街道、店铺或大门（可选）'],
   'e.g. Market, gate 2': ['เช่น ตลาด ประตู 2', '例如市场2号门'],
   'Open Google Maps': ['เปิด Google Maps', '打开谷歌地图'],
-  'Find the place or long-press to drop a pin. Choose Share → Copy link, then paste it here. You can also copy the latitude and longitude.':
+  'In Google Maps, press and hold the spot. Tap Share, then Copy link. Paste the link here or enter the two coordinates.':
     [
-      'ค้นหาสถานที่หรือกดค้างเพื่อปักหมุด เลือกแชร์ → คัดลอกลิงก์ แล้ววางที่นี่ หรือคัดลอกพิกัด',
-      '搜索地点或长按放置标记。选择分享 → 复制链接，然后在此粘贴。也可复制经纬度。',
+      'กดตำแหน่งค้างใน Google Maps แตะแชร์แล้วคัดลอกลิงก์ วางที่นี่หรือใส่พิกัดทั้งสองค่า',
+      '在 Google 地图中长按位置，点分享再复制链接。请在此粘贴链接或输入经纬度。',
     ],
   'Google Maps link or coordinates': ['ลิงก์ Google Maps หรือพิกัด', '谷歌地图链接或坐标'],
   'To read a short link, our server checks its destination with Google.': [
@@ -597,9 +608,9 @@ export const phrases: Record<string, [string, string]> = {
     '未找到精确标记，请复制谷歌地图的两个坐标或点按下方地图',
   ],
   'GPS accuracy': ['ความแม่นยำ GPS', 'GPS 精度'],
-  'Low accuracy. Tap the correct pickup point on the map or try GPS again.': [
-    'ความแม่นยำต่ำ แตะจุดรับที่ถูกต้องบนแผนที่หรือลอง GPS อีกครั้ง',
-    '精度较低，请点按正确上车点或重新使用 GPS',
+  'GPS may be off. Tap your exact pickup spot on the map or try GPS again.': [
+    'GPS อาจคลาดเคลื่อน แตะจุดรับที่ถูกต้องหรือลอง GPS อีกครั้ง',
+    'GPS 可能不准。请在地图上点选准确上车点，或重试定位。',
   ],
   'Zoom in and tap to adjust the pin before confirming.': [
     'ซูมเข้าและแตะเพื่อปรับหมุดก่อนยืนยัน',
@@ -611,7 +622,7 @@ export const phrases: Record<string, [string, string]> = {
   Completed: ['เสร็จสิ้น', '已完成'],
   'Tracking expired': ['การติดตามหมดอายุ', '追踪已过期'],
   'Live GPS': ['GPS สด', '实时 GPS'],
-  'Last GPS fix': ['ตำแหน่ง GPS ล่าสุด', '最近的 GPS 定位'],
+  'Last GPS location': ['ตำแหน่ง GPS ล่าสุด', '上次 GPS 位置'],
   'Reported by phone': ['แจ้งทางโทรศัพท์', '电话报告'],
   'Phone updates': ['อัปเดตทางโทรศัพท์', '电话更新'],
   'GPS off': ['GPS ปิด', 'GPS 已关闭'],
@@ -621,17 +632,17 @@ export const phrases: Record<string, [string, string]> = {
   Assigned: ['มอบหมายแล้ว', '已指派'],
   'Just now': ['เมื่อสักครู่', '刚刚'],
   ' min ago': [' นาทีที่แล้ว', ' 分钟前'],
-  'Last reported landmark. The driver may have moved.': [
-    'จุดสังเกตล่าสุด คนขับอาจเคลื่อนที่แล้ว',
-    '最近报告的地标，司机可能已离开',
+  'The driver last reported this place by phone. They may have moved.': [
+    'นี่คือจุดล่าสุดที่คนขับแจ้งทางโทรศัพท์ รถอาจเคลื่อนที่แล้ว',
+    '这是司机上次电话报告的位置，车辆可能已离开。',
   ],
-  'Waiting for a phone update. This driver is using a keypad phone.': [
-    'รอข้อมูลทางโทรศัพท์ คนขับใช้โทรศัพท์แบบปุ่มกด',
-    '等待电话更新。司机使用按键手机。',
+  'This driver uses a keypad phone. Wait for a phone update here. There’s no live GPS.': [
+    'คนขับใช้โทรศัพท์แบบปุ่มกด ไม่มี GPS สด รอดูข้อมูลที่แจ้งทางโทรศัพท์ที่นี่',
+    '司机使用按键手机，没有实时定位。请在这里等候电话更新。',
   ],
-  'No recent GPS signal. Only ride milestones are shown.': [
-    'ไม่มีสัญญาณ GPS ล่าสุด แสดงเฉพาะขั้นตอนการเดินทาง',
-    '暂无最新 GPS 信号，仅显示行程阶段',
+  'No recent GPS location. You can still see the ride status.': [
+    'ยังไม่มีตำแหน่ง GPS ใหม่ ยังดูสถานะรถได้',
+    '暂无最新定位，仍可查看行程状态。',
   ],
   'Signal delayed. This position may be out of date.': [
     'สัญญาณล่าช้า ตำแหน่งอาจไม่เป็นปัจจุบัน',
@@ -650,13 +661,13 @@ export const phrases: Record<string, [string, string]> = {
     '无法刷新，请查看行程状态或联系客服',
   ],
   'Refresh ride': ['รีเฟรชสถานะรถ', '刷新车辆状态'],
-  'Gaya Junction': ['สถานีคยาจังก์ชัน', '伽耶火车站'],
-  'Bodh Gaya bus stand': ['สถานีขนส่งพุทธคยา', '菩提伽耶汽车站'],
+  'Gaya Junction': ['สถานีรถไฟคยา', '伽耶火车站'],
+  'Bodh Gaya bus stand': ['ท่ารถพุทธคยา', '菩提伽耶汽车站'],
   'Vishnupad area': ['เขตวัดวิษณุบาท', '毗湿奴足迹寺附近'],
   'Great Buddha Statue area': ['เขตพระพุทธรูปใหญ่', '大佛像附近'],
   'Sample driver': ['คนขับตัวอย่าง', '示例司机'],
   'Auto-rickshaw': ['รถสามล้อ', '三轮车'],
-  'Halfway to drop-off': ['ครึ่งทางไปจุดส่ง', '已到下车点的半程'],
+  'Halfway to drop-off': ['ถึงครึ่งทางแล้ว', '已到半途'],
   'Near the pickup road': ['ใกล้ถนนจุดรับ', '靠近上车地点'],
   'Preview only': ['ตัวอย่างเท่านั้น', '仅供预览'],
   'These locations and times are examples. No driver is being tracked.': [
@@ -701,10 +712,11 @@ export const phrases: Record<string, [string, string]> = {
   Meals: ['อาหาร', '餐饮'],
   Guides: ['ไกด์', '导游'],
   Pandas: ['พราหมณ์', '祭司'],
+  'Pinddaan priests': ['พราหมณ์ทำพิธีปิณฑทาน', '祭祖仪式祭司'],
   'Puja kits': ['ชุดเครื่องบูชา', '祭祀用品'],
   'Local travel': ['เดินทางในพื้นที่', '本地出行'],
   'Temple visits': ['เยี่ยมชมวัด', '参访寺院'],
-  Tourism: ['ท่องเที่ยว', '观光'],
+  Sightseeing: ['เที่ยวชม', '观光'],
   'per person': ['ต่อคน', '每人'],
   'per room / night': ['ต่อห้อง / คืน', '每间每晚'],
   'per bed / night': ['ต่อเตียง / คืน', '每床每晚'],
@@ -712,7 +724,9 @@ export const phrases: Record<string, [string, string]> = {
   'per vehicle': ['ต่อคัน', '每辆'],
   'per km': ['ต่อกม.', '每公里'],
   'Quote received': ['ได้รับราคาแล้ว', '已收到报价'],
+  'Price received': ['ได้รับราคาแล้ว', '已收到报价'],
   'Quote accepted': ['รับราคาแล้ว', '已接受报价'],
+  'Price accepted': ['ยอมรับราคาแล้ว', '已接受报价'],
   Confirmed: ['ยืนยันแล้ว', '已确认'],
   Cancelled: ['ยกเลิกแล้ว', '已取消'],
   Back: ['ย้อนกลับ', '返回'],
@@ -723,15 +737,18 @@ export const phrases: Record<string, [string, string]> = {
     'นับผู้เดินทางทั้งหมดรวมเด็ก',
     '请计算所有旅客，包括儿童',
   ],
-  'Approximate budget (₹)': ['งบโดยประมาณ (₹)', '大致预算（₹）'],
-  Flexible: ['ยืดหยุ่น', '灵活'],
+  'About how much for everyone (₹)?': [
+    'ตั้งงบรวมทุกคนประมาณเท่าไร (₹)',
+    '所有人合计预算约为多少（₹）？',
+  ],
+  'Skip budget': ['ข้ามงบ', '跳过预算'],
   Traveller: ['ผู้เดินทาง', '旅客'],
   'Message support': ['ส่งข้อความถึงฝ่ายช่วยเหลือ', '联系客服'],
   'Send message': ['ส่งข้อความ', '发送消息'],
   'Use my location': ['ใช้ตำแหน่งของฉัน', '使用我的位置'],
-  'Location unavailable. Choose a landmark or a pin.': [
-    'หาตำแหน่งไม่ได้ เลือกจุดสังเกตหรือปักหมุด',
-    '无法获取位置，请选择地标或标记',
+  'Can’t find your location. Choose a nearby place or tap the map.': [
+    'ไม่พบตำแหน่ง เลือกสถานที่ใกล้เคียงหรือแตะบนแผนที่',
+    '无法定位，请选择附近地点或点按地图。',
   ],
   'Locating…': ['กำลังหาตำแหน่ง…', '定位中…'],
   'Starting point': ['จุดเริ่ม', '起点'],
@@ -755,10 +772,10 @@ export const phrases: Record<string, [string, string]> = {
   'At pickup': ['ถึงจุดรับแล้ว', '已到上车点'],
   'Ride in progress': ['กำลังเดินทาง', '行程中'],
   'Ride complete': ['ถึงจุดหมายแล้ว', '行程完成'],
-  'Allow usage analytics? We use a browser ID, approximate city, service choices and selected visit reasons to measure demand. Optional.':
+  'Help us understand what travellers need? If you agree, we use a browser ID, approximate city, services and reasons for visiting. It’s optional.':
     [
-      'อนุญาตให้วิเคราะห์การใช้งานหรือไม่ เราใช้รหัสเบราว์เซอร์ เมืองโดยประมาณ บริการและเหตุผลที่เลือกเพื่อวัดความต้องการ เลือกปฏิเสธได้',
-      '是否允许使用统计？我们使用浏览器标识、大致城市、服务选择及来访目的来了解需求。您可以拒绝。',
+      'ช่วยให้เราเข้าใจความต้องการของผู้เดินทางไหม หากยินยอม เราจะใช้รหัสเบราว์เซอร์ เมืองโดยประมาณ บริการและเหตุผลที่มา คุณเลือกได้',
+      '愿意帮助我们了解出行需求吗？经您同意，我们会使用浏览器标识、大致所在城市、所选服务和到访原因。您可自愿选择。',
     ],
   Allow: ['อนุญาต', '允许'],
   'No thanks': ['ไม่อนุญาต', '不用了'],
@@ -789,4 +806,233 @@ export const phrases: Record<string, [string, string]> = {
     'สอบถามพราหมณ์ว่ามีเครื่องบูชาใดให้ก่อนสั่ง',
     '订购家庭祭祀用品前请确认祭司已提供的物品。',
   ],
+  'Choose at least one service to continue.': [
+    'เลือกอย่างน้อยหนึ่งบริการเพื่อไปต่อ',
+    '请至少选择一项服务再继续。',
+  ],
+  'Leave it blank to skip. We can suggest options a little above or below this amount.': [
+    'เว้นว่างเพื่อข้ามได้ เราแนะนำตัวเลือกที่สูงหรือต่ำกว่างบเล็กน้อยได้',
+    '可留空跳过。我们可以推荐略高于或低于预算的选项。',
+  ],
+  'Find food nearby or choose “From my stay” if your hotel has a menu.': [
+    'หาร้านใกล้เคียงหรือเลือก “จากที่พัก” หากโรงแรมมีเมนู',
+    '查找附近餐厅。若酒店提供菜单，可选择“从住处点餐”。',
+  ],
+  'From my stay': ['จากที่พัก', '从住处点餐'],
+  'Nearest first': ['ใกล้ที่สุดก่อน', '距离最近优先'],
+  'Local restaurants': ['ร้านอาหารในพื้นที่', '当地餐厅'],
+  'Choose a place from each list or set it on the map. Check both stops before choosing a ride.': [
+    'เลือกทั้งสองจุดจากรายการหรือแผนที่ ตรวจสอบก่อนเลือกรถ',
+    '从列表或地图选择上下车点，选车前请核对两处位置。',
+  ],
+  'Check-out must be on or after check-in.': ['วันออกต้องไม่ก่อนวันเข้าพัก', '退房日期不能早于入住日期。'],
+  'Confirm or cancel the pin to continue.': ['ยืนยันหรือยกเลิกหมุดเพื่อไปต่อ', '请先确认或取消定位。'],
+  'Distance unavailable': ['ไม่ทราบระยะทาง', '暂无距离信息'],
+  'Check the total, what’s included and the cancellation rules. Accepting the price still leaves your booking unconfirmed.':
+    [
+      'ตรวจยอดรวม สิ่งที่รวม และเงื่อนไขยกเลิก หลังรับราคายังต้องรอยืนยันการจอง',
+      '请核对总价、包含的服务和取消规则。接受价格后仍需等待预订确认。',
+    ],
+  'Already sent an enquiry? Open My trips, then Status & messages for replies, meal directions or ride updates.':
+    [
+      'ส่งคำถามแล้วใช่ไหม เปิดการเดินทางของฉัน แล้วเลือกสถานะและข้อความ เพื่อดูคำตอบ เส้นทางไปร้านอาหารหรือข้อมูลรถ',
+      '已发送咨询？打开“我的行程”，选择“状态与消息”，查看回复、用餐路线或车辆动态。',
+    ],
+  'This private link didn’t open. Check that you copied the whole link or open My trips in your original browser.':
+    [
+      'เปิดลิงก์ส่วนตัวไม่ได้ ตรวจว่าคัดลอกครบหรือเปิดการเดินทางของฉันในเบราว์เซอร์เดิม',
+      '无法打开私人链接。请检查链接是否完整，或在原浏览器打开“我的行程”。',
+    ],
+  'Use 8–15 digits with the country code, without spaces.': [
+    'ใส่ 8–15 หลักรวมรหัสประเทศ ไม่เว้นวรรค',
+    '含国家区号共 8 至 15 位数字，不加空格。',
+  ],
+  'Travel plan • No booking confirmation': [
+    'แผนการเดินทาง • ยังไม่ได้ยืนยันการจอง',
+    '行程计划 • 尚未确认预订',
+  ],
+  'Select dates': ['เลือกวันที่', '选择日期'],
+  'Main entrance, ground floor, counter 2': [
+    'ทางเข้าหลัก ชั้นล่าง เคาน์เตอร์ 2',
+    '正门进入，底层 2 号柜台',
+  ],
+  'Confirm your room with reception': ['ยืนยันห้องกับแผนกต้อนรับ', '请与前台确认房间'],
+  ' room': [' ห้อง', ' 间房'],
+  ' rooms': [' ห้อง', ' 间房'],
+  ' night': [' คืน', ' 晚'],
+  ' nights': [' คืน', ' 晚'],
+  ' serving': [' จาน', ' 份'],
+  ' servings': [' จาน', ' 份'],
+  ' bed': [' เตียง', ' 张床'],
+  ' beds': [' เตียง', ' 张床'],
+  ' h': [' ชม.', ' 小时'],
+  ' to ': [' ไป ', ' 到 '],
+  ' round trip to ': [' ไปกลับ ', ' 往返 '],
+  'Vishnupad Temple': ['วัดวิษณุบาท', '毗湿奴足印庙'],
+  Devghat: ['เทวฆาฏ', '德夫河坛'],
+  Akshayavat: ['ต้นไทรอักษยวัฏ', '阿克沙亚榕树'],
+  'Gandhi Maidan': ['สนามคานธี', '甘地广场'],
+  'Gaya Airport': ['สนามบินคยา', '伽耶机场'],
+  'Mahabodhi Temple': ['วัดมหาโพธิ์', '摩诃菩提寺'],
+  'Great Buddha Statue': ['พระพุทธรูปองค์ใหญ่', '大佛像'],
+  'Thai Monastery': ['วัดไทย', '泰国寺'],
+  'Ride map': ['แผนที่การเดินทาง', '用车地图'],
+  'Recenter map': ['จัดแผนที่ให้อยู่กึ่งกลาง', '重新居中地图'],
+  'The map didn’t load. Try a Google Maps link or coordinates.': [
+    'เปิดแผนที่ไม่ได้ ลองใช้ลิงก์ Google Maps หรือพิกัด',
+    '地图加载失败。请尝试 Google 地图链接或经纬度。',
+  ],
+  'The map didn’t load. Check the ride update below.': [
+    'เปิดแผนที่ไม่ได้ ตรวจสถานะรถด้านล่าง',
+    '地图加载失败，请查看下方车辆动态。',
+  ],
+  'Shared hall with individual beds, lockers and shared washrooms. Check-in after 10 am.': [
+    'ห้องโถงรวม มีเตียงแยก ล็อกเกอร์และห้องน้ำรวม เข้าหลัง 10.00 น.',
+    '大厅内有独立床位、储物柜和公用卫生间。上午10点后入住。',
+  ],
+  'A private three-person room with an attached washroom. Ground floor, check-in at noon.': [
+    'ห้องส่วนตัวชั้นล่างสำหรับสามคน มีห้องน้ำในตัว เช็กอินเที่ยง',
+    '底层三人间，独立卫浴，中午12点入住。',
+  ],
+  'Family room with air conditioning, breakfast and a lift. Early check-in by request.': [
+    'ห้องครอบครัว มีแอร์ อาหารเช้าและลิฟต์ สอบถามหากต้องการเข้าก่อนเวลา',
+    '家庭房，含空调、早餐和电梯。可申请提前入住。',
+  ],
+  'Local auto for three. Keypad or GPS updates.': [
+    'รถสามล้อสำหรับสามคน อัปเดตทางโทรศัพท์หรือ GPS',
+    '三人机动三轮车，可通过电话或 GPS 更新位置。',
+  ],
+  'Air-conditioned cab. Four seats.': ['แท็กซี่ปรับอากาศ 4 ที่นั่ง', '四座空调出租车。'],
+  'Rice, dal, seasonal vegetables and roti. One meal per guest. No onion or garlic.': [
+    'ข้าว ถั่ว ผักตามฤดูกาลและโรตีสำหรับหนึ่งคน ไม่ใส่หัวหอมหรือกระเทียม',
+    '单人餐，有米饭、豆汤、时蔬和薄饼，不放洋葱和大蒜。',
+  ],
+  'Poha, fruit and tea. One breakfast per guest.': [
+    'อาหารเช้าหนึ่งชุด มีข้าวแบนผัด ผลไม้และชา',
+    '单人早餐，含炒米片、水果和茶。',
+  ],
+  'Heritage sites and local stories. Admission tickets excluded.': [
+    'ชมโบราณสถานและฟังเรื่องท้องถิ่น ไม่รวมค่าเข้า',
+    '游览古迹并听当地故事，门票另付。',
+  ],
+  'Pind Daan coordination for one family. Hindi and Magahi. 60 minutes. Puja kit separate. Dakshina is voluntary.':
+    [
+      'พิธีปิณฑทานหนึ่งครอบครัว ภาษาฮินดีและมคธ 60 นาที อุปกรณ์แยกต่างหาก ให้ทักษิณาตามสมัครใจ',
+      '单家庭祭祖仪式，印地语和摩揭陀语，60 分钟。用品另计，额外供奉自愿。',
+    ],
+  'Hindi and Bengali. 90-minute ceremony with a puja kit included. Dakshina is voluntary.': [
+    'พิธี 90 นาที ภาษาฮินดีและเบงกาลี รวมอุปกรณ์ ให้ทักษิณาตามสมัครใจ',
+    '90 分钟仪式，印地语和孟加拉语，含用品，额外供奉自愿。',
+  ],
+  'One family kit with rice, sesame seeds, kusha grass and flowers. Confirm the list with your Panda.':
+    [
+      'ข้าว งา หญ้ากุศะและดอกไม้สำหรับหนึ่งครอบครัว ตรวจรายการกับพราหมณ์',
+      '一份家庭用米、芝麻、吉祥草和鲜花，请与祭司核对清单。',
+    ],
+  'Short neighbourhood rides with space for four.': ['รถระยะใกล้สำหรับสี่คน', '适合四人的短途出行。'],
+  'For families and groups of up to seven.': [
+    'สำหรับครอบครัวหรือกลุ่มไม่เกินเจ็ดคน',
+    '适合最多七人的家庭或团体。',
+  ],
+  'Temple visits and local traditions. Entry tickets excluded.': [
+    'ชมวัดและเรียนรู้ประเพณีท้องถิ่น ไม่รวมค่าเข้า',
+    '参访寺庙，了解风俗。门票另付。',
+  ],
+  'Explore the old markets with a local guide. Food charged separately.': [
+    'เที่ยวตลาดเก่ากับไกด์ท้องถิ่น ค่าอาหารแยกต่างหาก',
+    '随本地导游逛老市场，餐费另付。',
+  ],
+  'One serving. Check ingredients and availability with the kitchen.': [
+    'หนึ่งที่ สอบถามส่วนผสมและรายการที่มีจากร้าน',
+    '一份，请向餐厅确认食材和供应情况。',
+  ],
+  'Two beds for one night and one shared station pickup. For two guests.': [
+    'สำหรับสองคน เตียงสองเตียงหนึ่งคืนและรถรับร่วมจากสถานีหนึ่งเที่ยว',
+    '双人一晚两个床位，含一次车站拼车接送。',
+  ],
+  'Two guests, one private room for a night, one station auto and two satvik thalis. Includes ceremony coordination and a puja kit.':
+    [
+      'สองคน ห้องส่วนตัวหนึ่งคืน รถสามล้อรับจากสถานี อาหารสัตวิกสองชุด การจัดพิธีและอุปกรณ์',
+      '两人独立房间一晚、车站三轮车接送一次、两份清净素餐、仪式安排及用品。',
+    ],
+  'Two guests, one private room for a night, one station auto and two satvik thalis. Includes a guided heritage walk.':
+    [
+      'สองคน ห้องส่วนตัวหนึ่งคืน รถสามล้อรับจากสถานี อาหารสัตวิกสองชุดและเดินชมโบราณสถานกับไกด์',
+      '两人独立房间一晚、车站三轮车接送一次、两份清净素餐及导游带领的古迹徒步游。',
+    ],
+  'Stay and pickup': ['ที่พักและรถรับ', '住宿和接送'],
+  'Choose a place to stay and a ride there.': ['เลือกที่พักและรถไปที่พัก', '选择住处及前往住处的车辆。'],
+  'Pinddaan visit': ['เดินทางไปทำพิธีปิณฑทาน', '祭祖之行'],
+  'Bodh Gaya visit': ['เที่ยวพุทธคยา', '菩提伽耶之行'],
+  'Choose a priest, puja supplies and a ride.': [
+    'เลือกพราหมณ์ ของทำพิธีและรถ',
+    '选择祭司、仪式用品和车辆。',
+  ],
+  'Choose a local guide, a ride and meals.': [
+    'เลือกไกด์ท้องถิ่น รถและอาหาร',
+    '选择当地导游、车辆和餐食。',
+  ],
+  'Family trip': ['ทริปครอบครัว', '家庭出行'],
+  'Choose the services your family needs.': ['เลือกบริการที่ครอบครัวต้องการ', '选择家人需要的服务。'],
+  'Routes open in Google Maps. Crowds can close roads. Follow local signs when you arrive.': [
+    'เส้นทางเปิดใน Google Maps ช่วงคนหนาแน่นอาจปิดถนน ให้ดูป้ายในพื้นที่',
+    '路线将在 Google 地图中打开。人多时可能封路，到达后请按现场指示走。',
+  ],
+  'Demo reply · Message received.': ['คำตอบตัวอย่าง · ได้รับข้อความแล้ว', '模拟回复 · 已收到消息。'],
+  'Demo prices only. Nothing has been booked or charged.': [
+    'ราคาตัวอย่าง ไม่มีการจองหรือหักเงิน',
+    '演示价格，未预订，未扣款。',
+  ],
+  'We couldn’t send your message. Check your connection and try again.': [
+    'ส่งข้อความไม่ได้ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง',
+    '消息发送失败，请检查网络后重试。',
+  ],
+  'Check the phone number. Include the country code and 8–15 digits in total.': [
+    'ตรวจเบอร์โทร ใส่รหัสประเทศและตัวเลขรวม 8–15 หลัก',
+    '请检查电话号码，含国家区号共 8 至 15 位数字。',
+  ],
+}
+
+const demoDescriptions: Record<string, string> = {
+  'Shared hall with individual beds, lockers and shared washrooms. Check-in after 10 am.':
+    'साझा हॉल में अपना बेड, लॉकर और साझा बाथरूम। सुबह 10 बजे के बाद आएँ।',
+  'A private three-person room with an attached washroom. Ground floor, check-in at noon.':
+    'तीन लोगों का अलग कमरा और अपना बाथरूम। भूतल पर, दोपहर 12 बजे से।',
+  'Family room with air conditioning, breakfast and a lift. Early check-in by request.':
+    'परिवार के लिए एसी कमरा, नाश्ता और लिफ़्ट। जल्दी आने के लिए पहले पूछें।',
+  'Local auto for three. Keypad or GPS updates.': 'तीन लोगों का ऑटो। फ़ोन या GPS से खबर मिलेगी।',
+  'Air-conditioned cab. Four seats.': 'चार सीट वाली एसी टैक्सी।',
+  'Rice, dal, seasonal vegetables and roti. One meal per guest. No onion or garlic.':
+    'एक व्यक्ति के लिए चावल, दाल, मौसमी सब्ज़ी व रोटी। बिना प्याज़ और लहसुन।',
+  'Poha, fruit and tea. One breakfast per guest.': 'एक व्यक्ति के लिए पोहा, फल और चाय।',
+  'Heritage sites and local stories. Admission tickets excluded.':
+    'पुरानी जगहें और स्थानीय कहानियाँ। टिकट अलग से।',
+  'Pind Daan coordination for one family. Hindi and Magahi. 60 minutes. Puja kit separate. Dakshina is voluntary.':
+    'एक परिवार के लिए पिंडदान। हिंदी और मगही में 60 मिनट। सामग्री अलग। दक्षिणा आपकी मर्ज़ी।',
+  'Hindi and Bengali. 90-minute ceremony with a puja kit included. Dakshina is voluntary.':
+    'हिंदी और बंगाली में 90 मिनट की पूजा। सामग्री शामिल। दक्षिणा आपकी मर्ज़ी।',
+  'One family kit with rice, sesame seeds, kusha grass and flowers. Confirm the list with your Panda.':
+    'एक परिवार के लिए चावल, तिल, कुश और फूल। पंडा जी से सूची जाँच लें।',
+  'Short neighbourhood rides with space for four.': 'पास की जगहों के लिए चार सीटें।',
+  'For families and groups of up to seven.': 'परिवार या समूह के लिए सात सीटें।',
+  'Temple visits and local traditions. Entry tickets excluded.':
+    'मंदिर दर्शन और स्थानीय परंपराएँ। टिकट अलग से।',
+  'Explore the old markets with a local guide. Food charged separately.':
+    'गाइड के साथ पुराने बाज़ार घूमें। खाना अलग से।',
+  'One serving. Check ingredients and availability with the kitchen.':
+    'एक प्लेट। सामग्री और उपलब्धता रेस्टोरेंट से पूछें।',
+  'Two beds for one night and one shared station pickup. For two guests.':
+    'दो लोगों के लिए एक रात के दो बेड और स्टेशन से साझा सवारी।',
+  'Two guests, one private room for a night, one station auto and two satvik thalis. Includes ceremony coordination and a puja kit.':
+    'दो लोगों के लिए एक रात का अलग कमरा, स्टेशन से एक ऑटो, दो सात्विक थालियाँ, पूजा की व्यवस्था और सामग्री।',
+  'Two guests, one private room for a night, one station auto and two satvik thalis. Includes a guided heritage walk.':
+    'दो लोगों के लिए एक रात का अलग कमरा, स्टेशन से एक ऑटो, दो सात्विक थालियाँ और गाइड के साथ पैदल दर्शन।',
+}
+export function offerDetails(
+  offer: { id: string; info: string },
+  t: (en: string, hi: string) => string,
+) {
+  const { id, info } = offer
+  if (!id.startsWith('sample-') || !Object.hasOwn(demoDescriptions, info)) return info
+  return t(info, demoDescriptions[info])
 }

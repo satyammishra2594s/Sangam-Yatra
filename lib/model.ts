@@ -172,13 +172,16 @@ export function stayDatesOnly(p: Plan, offers: Offer[] = []): Plan {
 }
 export const nights = (p: Plan) =>
   p.start && p.end ? Math.max(0, (Date.parse(p.end) - Date.parse(p.start)) / 86400000) : 0
-export const timeLabel = (p: Plan, h = 0) => {
+export const timeLabel = (p: Plan, h = 0, locale = 'en') => {
   const fm = (s: string) =>
-    new Intl.DateTimeFormat(h ? 'hi-IN' : 'en-GB', {
-      day: 'numeric',
-      month: 'short',
-      timeZone: 'UTC',
-    }).format(new Date(s))
+    new Intl.DateTimeFormat(
+      h ? 'hi-IN' : locale === 'th' ? 'th-TH' : locale === 'zh' ? 'zh-CN' : 'en-GB',
+      {
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'UTC',
+      },
+    ).format(new Date(s))
   return p.start
     ? fm(p.start) + (p.end && p.start !== p.end ? ' – ' + fm(p.end) : '')
     : labelDate[h]
@@ -238,28 +241,26 @@ export function estimate(p: Plan, offers: Offer[]) {
     complete: lines.length > 0 && lines.every((v) => v > 0),
   }
 }
-export function options(city: City, h: number) {
+export function options(city: City, h: number, t = (en: string, hi: string) => (h ? hi : en)) {
   const choices: { title: string; parts: Category[]; text: string }[] = [
     {
-      title: ['Arrival essentials', 'आगमन की व्यवस्था'][h],
+      title: t('Stay and pickup', 'ठहरना और पिकअप'),
       parts: ['stay', 'ride'],
-      text: ['A place to stay and a pickup.', 'ठहरने और पिकअप की सुविधा।'][h],
+      text: t('Choose a place to stay and a ride there.', 'ठहरने की जगह और वहाँ तक की सवारी चुनें।'),
     },
     {
       title:
-        city === 'gaya'
-          ? ['Pind Daan visit', 'पिंडदान यात्रा'][h]
-          : ['Bodh Gaya visit', 'बोधगया दर्शन'][h],
+        city === 'gaya' ? t('Pinddaan visit', 'पिंडदान यात्रा') : t('Bodh Gaya visit', 'बोधगया दर्शन'),
       parts: city === 'gaya' ? ['panda', 'kit', 'ride'] : ['guide', 'ride', 'meal'],
       text:
         city === 'gaya'
-          ? ['Coordinate the ceremony and transport.', 'पूजा और वाहन की व्यवस्था।'][h]
-          : ['Explore at your pace with a local guide.', 'स्थानीय गाइड के साथ दर्शन।'][h],
+          ? t('Choose a priest, puja supplies and a ride.', 'पंडा जी, पूजा सामग्री और सवारी चुनें।')
+          : t('Choose a local guide, a ride and meals.', 'स्थानीय गाइड, सवारी और खाना चुनें।'),
     },
     {
-      title: ['Family yatra', 'पारिवारिक यात्रा'][h],
+      title: t('Family trip', 'परिवार की यात्रा'),
       parts: city === 'gaya' ? [...mainCategories(city), 'kit'] : mainCategories(city),
-      text: ['A full visit, from arrival to departure.', 'आगमन से वापसी तक पूरी व्यवस्था।'][h],
+      text: t('Choose the services your family needs.', 'परिवार के लिए ज़रूरी सेवाएँ चुनें।'),
     },
   ]
   return choices

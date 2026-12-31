@@ -104,8 +104,8 @@ export function RidePin({
           </a>
           <small>
             {t(
-              'Find the place or long-press to drop a pin. Choose Share → Copy link, then paste it here. You can also copy the latitude and longitude.',
-              'जगह खोजें या दबाकर पिन लगाएँ। शेयर → लिंक कॉपी करके यहाँ पेस्ट करें। आप अक्षांश और देशांतर भी डाल सकते हैं।',
+              'In Google Maps, press and hold the spot. Tap Share, then Copy link. Paste the link here or enter the two coordinates.',
+              'Google Maps में जगह को दबाकर रखें। शेयर करें, फिर लिंक कॉपी करें। लिंक या जगह के दोनों अंक यहाँ डालें।',
             )}
           </small>
           <label>
@@ -168,8 +168,8 @@ export function RidePin({
           <small>
             {accuracyWarning
               ? t(
-                  'Low accuracy. Tap the correct pickup point on the map or try GPS again.',
-                  'स्थान सटीक नहीं है। नक्शे पर सही जगह चुनें या GPS फिर आज़माएँ।',
+                  'GPS may be off. Tap your exact pickup spot on the map or try GPS again.',
+                  'GPS की जगह गलत हो सकती है। नक्शे पर सही पिकअप जगह चुनें या GPS फिर आज़माएँ।',
                 )
               : t(
                   'Zoom in and tap to adjust the pin before confirming.',

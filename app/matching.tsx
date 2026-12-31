@@ -37,8 +37,8 @@ export function NearbyRequest({
         if (result.state === 'none') {
           note(
             t(
-              'No nearby driver is available. Try again or ask booking help for a phone assignment.',
-              'कोई चालक उपलब्ध नहीं है। फिर प्रयास करें या फ़ोन से बुकिंग सहायता लें।',
+              'No nearby driver is free. Try again or ask for help in My trips.',
+              'आसपास कोई ड्राइवर खाली नहीं है। फिर कोशिश करें या मेरी यात्राएँ में मदद माँगें।',
             ),
           )
           set(false)
@@ -47,8 +47,8 @@ export function NearbyRequest({
         count(result.remaining)
         note(
           t(
-            'Request sent to the nearest available driver.',
-            'सबसे नज़दीकी उपलब्ध चालक को अनुरोध भेज दिया गया।',
+            'We’ve asked the nearest available driver. Wait for them to accept.',
+            'सबसे पास के खाली ड्राइवर को अनुरोध भेजा है। उनके हाँ कहने का इंतज़ार करें।',
           ),
         )
         timer = setTimeout(check, 5000)
@@ -84,8 +84,8 @@ export function NearbyRequest({
     <div className="block stack">
       <small>
         {t(
-          'For pickup now. A verified driver can see the stops and group size. Keep this window open for automatic retries.',
-          'अभी यात्रा के लिए। चालक को जगह और यात्रियों की संख्या दिखेगी। दोबारा खोज के लिए पेज खुला रखें।',
+          'Ready to leave now? The driver can see both stops and the number of people. Keep this page open while we try drivers.',
+          'अभी जाना है? ड्राइवर दोनों जगहें और लोगों की संख्या देख पाएँगे। ड्राइवर मिलने तक यह पेज खुला रखें।',
         )}
       </small>
       {status && (

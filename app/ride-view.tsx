@@ -134,7 +134,7 @@ export function RideCard({
       : fresh
         ? t('Live GPS', 'लाइव GPS')
         : fix
-          ? t('Last GPS fix', 'पुरानी GPS स्थिति')
+          ? t('Last GPS location', 'GPS से मिली पिछली जगह')
           : r.source === 'phone'
             ? t('Reported by phone', 'फ़ोन से सूचना')
             : r.mode === 'phone'
@@ -201,8 +201,8 @@ export function RideCard({
             <strong>{r.landmark}</strong>
             <br />
             {t(
-              'Last reported landmark. The driver may have moved.',
-              'फ़ोन पर बताया गया अंतिम स्थान। चालक आगे जा सकते हैं।',
+              'The driver last reported this place by phone. They may have moved.',
+              'ड्राइवर ने पिछली बार फ़ोन पर यह जगह बताई थी। वे आगे बढ़ गए होंगे।',
             )}
           </p>
         )}
@@ -210,12 +210,12 @@ export function RideCard({
           <p>
             {r.mode === 'phone'
               ? t(
-                  'Waiting for a phone update. This driver is using a keypad phone.',
-                  'फ़ोन पर सूचना की प्रतीक्षा है। चालक कीपैड फ़ोन इस्तेमाल कर रहे हैं।',
+                  'This driver uses a keypad phone. Wait for a phone update here. There’s no live GPS.',
+                  'ड्राइवर के पास कीपैड फ़ोन है। लाइव GPS नहीं है। फ़ोन से मिली खबर यहीं दिखेगी।',
                 )
               : t(
-                  'No recent GPS signal. Only ride milestones are shown.',
-                  'हाल की GPS जानकारी उपलब्ध नहीं है। केवल यात्रा की स्थिति दिखाई गई है।',
+                  'No recent GPS location. You can still see the ride status.',
+                  'GPS से नई जगह नहीं मिली। सवारी की स्थिति अभी भी देख सकते हैं।',
                 )}
           </p>
         )}

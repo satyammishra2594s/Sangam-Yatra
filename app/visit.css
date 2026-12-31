@@ -204,3 +204,35 @@
     appearance: auto;
   }
 }
+
+/* Allow longer labels to wrap without shrinking the checkboxes or action buttons. */
+.site .pickVisit span,
+.site .field span,
+.site .servicePick > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.site .sheetbody :is(input, select, textarea) {
+  scroll-margin-block: 135px 24px;
+}
+@media (max-width: 600px) {
+  .site .quickNav button,
+  .site .compact .pickVisit,
+  .site .usage button {
+    min-height: 44px;
+  }
+  .site .demoNav {
+    gap: 10px;
+  }
+  .site .demoNav :is(button, a) {
+    flex-shrink: 0;
+    max-width: 27%;
+    padding: 6px 0;
+  }
+  .site .sheetbody :is(input:not([type='checkbox']), select, textarea) {
+    font-size: 16px;
+  }
+  .site .deckFace .servicePick .pickPrice {
+    white-space: normal;
+  }
+}

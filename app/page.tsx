@@ -1,4 +1,5 @@
 'use client'
+import { offerDetails } from './languages'
 import { Language, LanguagesMenu, translated, type Locale } from './i18n'
 import { MealGuide } from './meal-guide'
 import { ServiceBuilder } from './services'
@@ -317,7 +318,7 @@ export default function Home() {
         })
         .catch(() => {
           nav(['trips'])
-          error('Unable to open this private link. / निजी लिंक नहीं खुला।')
+          error('private-link')
         })
     }
     const focus = () => {
@@ -542,8 +543,8 @@ export default function Home() {
           (i.qty > 1 ? ' × ' + i.qty : ''),
       ),
       t(
-        'Enquiry only. Please confirm availability and total price.',
-        'कृपया उपलब्धता और कुल राशि की पुष्टि करें।',
+        'Please check the price and availability. This is an enquiry only.',
+        'कृपया कीमत और जगह की जानकारी दें। यह सिर्फ़ पूछताछ है।',
       ),
     ]
       .filter(Boolean)
@@ -567,6 +568,20 @@ export default function Home() {
     if (busy) return
     const data = Object.fromEntries(new FormData(e.currentTarget))
     data.contact = String(data.contact).replace(/[\s()-]/g, '')
+    if (!demo && !/^\+?[1-9]\d{7,14}$/.test(data.contact)) {
+      const field = e.currentTarget.elements.namedItem('contact')
+      if (field instanceof HTMLInputElement) {
+        field.setCustomValidity(
+          t(
+            'Check the phone number. Include the country code and 8–15 digits in total.',
+            'फ़ोन नंबर जाँचें। देश का कोड मिलाकर 8 से 15 अंक लिखें।',
+          ),
+        )
+        field.reportValidity()
+        field.setCustomValidity('')
+      }
+      return
+    }
     error('')
     lock(true)
     try {
@@ -603,10 +618,13 @@ export default function Home() {
     } catch (e) {
       error(
         (e as Error).message === '400'
-          ? t('Check your contact and service details.', 'संपर्क और सेवा का विवरण जाँचें।')
+          ? t(
+              'Check your name, phone number and choices. Use the country code and digits only.',
+              'नाम और चुनी हुई सेवाएँ जाँचें। फ़ोन नंबर देश के कोड के साथ बिना खाली जगह के लिखें।',
+            )
           : t(
-              'Could not send. Check the connection and availability. Your plan is unchanged.',
-              'अनुरोध नहीं भेजा गया। उपलब्धता और इंटरनेट जाँचें।',
+              'We couldn’t send this. Check your internet and try again. Your plan is still here.',
+              'भेज नहीं पाए। इंटरनेट जाँचकर फिर कोशिश करें। आपकी योजना यहीं है।',
             ),
       )
       refresh()
@@ -615,28 +633,32 @@ export default function Home() {
     }
   }
   const titles: Record<Panel, string> = {
-    tracking: t('Ride tracking preview', 'सवारी ट्रैकिंग का उदाहरण'),
+    tracking: t('See how tracking works', 'सवारी कैसे देखें'),
     menu: t('Menu', 'मेन्यू'),
-    city: t('Select destination', 'गंतव्य चुनें'),
+    city: t('Choose a city', 'शहर चुनें'),
     dates: t('Stay dates', 'ठहरने की तिथियाँ'),
     local: t('Local rides', 'स्थानीय सवारी'),
     rideContact: t('Review ride', 'सवारी जाँचें'),
     people: t('People', 'व्यक्ति'),
-    budget: t('Approx. budget', 'अनुमानित बजट'),
-    planner: t('Plan my Yatra', 'यात्रा बनाएं'),
-    packages: t('Yatra packages', 'यात्रा पैकेज'),
+    budget: t('Trip budget', 'कुल बजट'),
+    planner: t('Plan my trip', 'यात्रा बनाएँ'),
+    packages: t('Trip packages', 'यात्रा पैकेज'),
     category:
-      cat === 'panda' ? t('Pinddaan · Pandas', 'पिंडदान · पंडा जी') : t(label[cat][0], label[cat][1]),
+      cat === 'panda'
+        ? t('Pinddaan priests', 'पिंडदान के लिए पंडा जी')
+        : t(label[cat][0], label[cat][1]),
     offer: current?.name || t('Service', 'सेवा'),
     cart: t('Cart', 'कार्ट'),
-    help: t('Booking help', 'बुकिंग में सहायता'),
+    help: t('Get help', 'मदद लें'),
     trips: t('My trips', 'मेरी यात्राएँ'),
     saved: t('Favourites', 'पसंदीदा'),
-    apply: t('List your service', 'सेवा जोड़ें'),
-    contact: demo ? t('Preview checkout', 'नमूना बुकिंग') : t('Request a quote', 'कीमत पूछें'),
+    apply: t('List your service', 'अपना कारोबार जोड़ें'),
+    contact: demo
+      ? t('Demo checkout', 'डेमो बुकिंग')
+      : t('Ask for price and availability', 'कीमत और जगह पूछें'),
     track: t('Trip details', 'यात्रा विवरण'),
     compare: t('Compare', 'तुलना करें'),
-    details: t('Family itinerary', 'परिवार की यात्रा'),
+    details: t('Family trip plan', 'परिवार की यात्रा'),
     directions: t('Maps & directions', 'नक्शे और रास्ते'),
     privacy: t('Privacy & terms', 'गोपनीयता व शर्तें'),
     all: t('All services', 'सभी सेवाएँ'),
@@ -651,8 +673,8 @@ export default function Home() {
   const contactFields = demo ? (
     <div className="summary">
       {t(
-        'Example traveller · Sharma family. Please use fictional information only.',
-        'नमूना यात्री • शर्मा परिवार। केवल काल्पनिक जानकारी दें।',
+        'Demo only. We’ll use a sample name. Please leave out personal details.',
+        'यह डेमो है। हम एक उदाहरण वाला नाम लेंगे। निजी जानकारी न दें।',
       )}
     </div>
   ) : (
@@ -677,18 +699,25 @@ export default function Home() {
           minLength={8}
           autoComplete="tel"
           placeholder="+91 …"
+          aria-describedby="phone-format"
         />
+        <small id="phone-format">
+          {t(
+            'Use 8–15 digits with the country code, without spaces.',
+            'देश का कोड लगाकर 8 से 15 अंक लिखें। बीच में जगह न छोड़ें।',
+          )}
+        </small>
       </label>
     </>
   )
   const noService = config.paused
     ? t(
-        'New requests are paused. You can still save and share your plan.',
-        'नए अनुरोध रुके हैं। आप योजना सहेज और साझा कर सकते हैं।',
+        'Requests are paused. You can still save or share your plan.',
+        'अभी अनुरोध नहीं भेज सकते। योजना सेव या शेयर कर सकते हैं।',
       )
     : t(
-        'Online enquiries are not open yet. Save your plan or share it with your family.',
-        'ऑनलाइन अनुरोध अभी बंद हैं। योजना सहेजें या परिवार से साझा करें।',
+        'You can’t send a request right now. Save or share your plan and try later.',
+        'अभी अनुरोध नहीं भेज सकते। योजना सेव या शेयर करें और बाद में कोशिश करें।',
       )
   const citySwitch = (
     <>
@@ -826,7 +855,7 @@ export default function Home() {
         <div className="wrap">
           {demo && (
             <div className="demoNav">
-              <strong>{t('Pitch demo', 'डेमो')}</strong>
+              <strong>{t('Demo · No real bookings', 'डेमो · असली बुकिंग नहीं होगी')}</strong>
               <button
                 onClick={() => {
                   resetDemo()
@@ -863,7 +892,10 @@ export default function Home() {
               {cityMenu}
               <p>
                 {city === 'gaya'
-                  ? t('Pinddaan in Gaya Ji · Visits to Bodh Gaya', 'गया जी में पिंडदान · बोधगया दर्शन')
+                  ? t(
+                      'Pinddaan in Gaya · Switch cities for Bodh Gaya',
+                      'गया में पिंडदान · बोधगया के लिए शहर बदलें',
+                    )
                   : t(
                       'Explore Bodh Gaya · Local rides and stays',
                       'बोधगया दर्शन · स्थानीय सवारी और ठहरना',
@@ -894,7 +926,7 @@ export default function Home() {
                 <span>
                   <small>{titles.budget}</small>
                   <strong>
-                    {p.budget ? '≈ ' + money(p.budget) : t('Choose ₹', 'बजट चुनें')}{' '}
+                    {p.budget ? '≈ ' + money(p.budget) : t('Optional', 'ज़रूरी नहीं')}{' '}
                     <ChevronDown size={18} />
                   </strong>
                 </span>
@@ -920,19 +952,7 @@ export default function Home() {
               onMouseMove={tilt}
               onClick={() => go('packages')}
             >
-              <span>
-                {locale === 'th' || locale === 'zh' ? (
-                  titles.packages
-                ) : h ? (
-                  'यात्रा पैकेज'
-                ) : (
-                  <>
-                    Yatra
-                    <br />
-                    packages
-                  </>
-                )}
-              </span>
+              <span>{titles.packages}</span>
               <span className="circleArrow">
                 <ArrowRight />
               </span>
@@ -954,7 +974,7 @@ export default function Home() {
           {usage.choice}
           {!demo && (
             <div className="pitchLinks">
-              <a href="/demo">{t('Try a sample booking', 'नमूना बुकिंग देखें')}</a>
+              <a href="/demo">{t('Try a booking demo', 'बुकिंग का डेमो देखें')}</a>
               <a href="/admin">{t('Owner sign-in', 'संचालक लॉगिन')}</a>
             </div>
           )}
@@ -996,8 +1016,8 @@ export default function Home() {
             {demo && (
               <div className="demoTag">
                 {t(
-                  'Demo · Sample prices only. No real reservations.',
-                  'डेमो • नमूना दरें। कोई वास्तविक बुकिंग नहीं।',
+                  'Demo only · Sample prices. No money taken or bookings made.',
+                  'सिर्फ़ डेमो · कीमतें उदाहरण हैं। न पैसा कटेगा, न बुकिंग होगी।',
                 )}
               </div>
             )}
@@ -1015,7 +1035,7 @@ export default function Home() {
                 {row(titles.apply, () => go('apply'))}
                 <a href={demo ? '/' : '/demo'} className="row">
                   <b>
-                    {demo ? t('Exit demo', 'डेमो बंद करें') : t('Try a sample booking', 'नमूना बुकिंग देखें')}
+                    {demo ? t('Exit demo', 'डेमो बंद करें') : t('Try a booking demo', 'बुकिंग का डेमो देखें')}
                   </b>
                   <ArrowRight />
                 </a>
@@ -1070,15 +1090,15 @@ export default function Home() {
                 </div>
                 <small>
                   {t(
-                    'For residents and visitors. A Toto is an electric rickshaw. This ride is separate from your cart.',
-                    'स्थानीय लोगों और यात्रियों के लिए। टोटो ई-रिक्शा है। यह सवारी आपके कार्ट से अलग है।',
+                    'Choose where to start and where to go. A Toto is an electric rickshaw. This ride stays separate from your cart.',
+                    'कहाँ से कहाँ जाना है, चुनें। टोटो ई-रिक्शा है। यह सवारी कार्ट से अलग रहेगी।',
                   )}
                 </small>
                 {previewRide && (
                   <div className="summary">
                     {t(
-                      'Local booking is not open yet. Try sample fares and a simulated ride below.',
-                      'स्थानीय बुकिंग अभी बंद है। नीचे नमूना किराये और सवारी का डेमो देखें।',
+                      'Live rides are unavailable. These fares are examples. No driver will come.',
+                      'अभी सवारी नहीं मिल सकती। ये डेमो किराये हैं। ड्राइवर नहीं आएगा।',
                     )}
                   </div>
                 )}
@@ -1106,7 +1126,7 @@ export default function Home() {
                     go('rideContact')
                   }}
                 />
-                {row(t('Track a booked ride', 'अपनी सवारी देखें'), () => go('trips'), <MapPin />)}
+                {row(t('Track my ride', 'मेरी सवारी देखें'), () => go('trips'), <MapPin />)}
               </>
             )}
             {panel === 'planner' && step === -1 && (
@@ -1213,7 +1233,7 @@ export default function Home() {
                 )}
                 {cat === 'ride' && (
                   <div className="stack">
-                    {row(t('Track a booked ride', 'अपनी सवारी देखें'), () => go('trips'), <MapPin />)}
+                    {row(t('Track my ride', 'मेरी सवारी देखें'), () => go('trips'), <MapPin />)}
                     {row(titles.tracking, () => go('tracking'))}
                   </div>
                 )}
@@ -1241,13 +1261,13 @@ export default function Home() {
                     {!activeOffers.some((o) => o.category === cat) && (
                       <div className="summary">
                         {t(
-                          'No verified listings for this service yet. Add it to your plan to request a price later.',
-                          'अभी सत्यापित सूची नहीं है। कीमत बाद में पूछने के लिए इसे योजना में जोड़ें।',
+                          'No options listed yet. Add what you need to your plan to ask about it later.',
+                          'अभी कोई विकल्प नहीं है। बाद में पूछने के लिए अपनी ज़रूरत योजना में जोड़ें।',
                         )}
                       </div>
                     )}
                     {activeOffers.some((o) => o.category === cat) && (
-                      <b>{t('Prefer a custom quote?', 'अपनी ज़रूरत के अनुसार कीमत पूछें')}</b>
+                      <b>{t('Need something else?', 'कुछ और चाहिए?')}</b>
                     )}
                     {addButton(generic(cat))}
                   </>
@@ -1263,7 +1283,7 @@ export default function Home() {
                     <div key={o.id} className="block stack">
                       <h3>{o.name}</h3>
                       {price(o)}
-                      <p>{o.info}</p>
+                      <p>{offerDetails(o, t)}</p>
                       <p>{o.location}</p>
                       {builder ? (
                         <button
@@ -1273,7 +1293,7 @@ export default function Home() {
                             back()
                           }}
                         >
-                          {t('Customise', 'बदलें')}
+                          {t('Change options', 'विकल्प बदलें')}
                         </button>
                       ) : (
                         addButton(offerItem(o))
@@ -1317,7 +1337,7 @@ export default function Home() {
                   {t(label[current.city][0], label[current.city][1])} ·{' '}
                   {t(label[current.category][0], label[current.category][1])}
                 </b>
-                <p>{current.info}</p>
+                <p>{offerDetails(current, t)}</p>
                 {current.parts.length > 0 && (
                   <p>{current.parts.map((c) => t(label[c][0], label[c][1])).join(' · ')}</p>
                 )}
@@ -1353,7 +1373,7 @@ export default function Home() {
                         }
                       }}
                     >
-                      {t('Customise', 'बदलें')}
+                      {t('Change options', 'विकल्प बदलें')}
                     </button>
                   ) : (
                     addButton(offerItem(current))
@@ -1370,11 +1390,11 @@ export default function Home() {
                 {activeOffers.filter((o) => o.category === 'package').map((o) => card(o))}
                 <p>
                   {t(
-                    'Customise a suggested itinerary. Prices and availability need confirmation.',
-                    'अपनी यात्रा की योजना चुनें। दर और उपलब्धता की पुष्टि जरूरी है।',
+                    'Choose a package and make changes. We still need to confirm the price and availability.',
+                    'पैकेज चुनें और बदलें। कीमत और जगह की पुष्टि अभी बाकी है।',
                   )}
                 </p>
-                {options(city, h).map((o) => (
+                {options(city, h, t).map((o) => (
                   <article key={o.title} className="block stack">
                     <h3>{o.title}</h3>
                     <p>{o.text}</p>
@@ -1387,7 +1407,7 @@ export default function Home() {
                         flip(0)
                       }}
                     >
-                      {t('Customise', 'बदलें')}
+                      {t('Change options', 'विकल्प बदलें')}
                       <ArrowRight size={18} />
                     </button>
                   </article>
@@ -1406,13 +1426,16 @@ export default function Home() {
                   <>
                     <p>
                       {t(
-                        'Your cart is empty for this city. Start with a service or customise a package.',
-                        'इस शहर का कार्ट खाली है। कोई सेवा या पैकेज चुनें।',
+                        'Your cart is empty in this city. Add a service or choose a package.',
+                        'इस शहर का कार्ट खाली है। सेवा या पैकेज चुनें।',
                       )}
                     </p>
+                    <button className="primary" onClick={() => go('all')}>
+                      {t('Add a service', 'सेवा जोड़ें')} <ArrowRight size={18} />
+                    </button>
                     {row(titles.packages, () => go('packages'))}
-                    <button className="primary" onClick={sampleCart}>
-                      {t('Try a sample cart', 'नमूना कार्ट देखें')}
+                    <button className="secondary" onClick={sampleCart}>
+                      {t('Try a demo cart', 'डेमो कार्ट देखें')}
                     </button>
                   </>
                 ) : (
@@ -1420,7 +1443,8 @@ export default function Home() {
                     <div className="chips">
                       {hasStay(p, offers) && (
                         <button className="chip" onClick={() => go('dates')}>
-                          {t('Stay', 'ठहरना')} · {timeLabel(p, h)}
+                          {t('Stay', 'ठहरना')} ·{' '}
+                          {p.start ? timeLabel(p, h, locale) : t('Select dates', 'तारीखें चुनें')}
                         </button>
                       )}
                       <button className="chip" onClick={() => go('people')}>
@@ -1435,7 +1459,10 @@ export default function Home() {
                         <b>
                           {lines.complete
                             ? t('Estimate', 'अनुमानित राशि')
-                            : t('Priced items only', 'केवल तय दर वाली सेवाएँ')}{' '}
+                            : t(
+                                'Total so far · Some prices are missing',
+                                'अभी तक का जोड़ · कुछ कीमतें बाकी हैं',
+                              )}{' '}
                           · {money(lines.total)}
                         </b>
                         {p.budget > 0 && lines.complete && (
@@ -1463,7 +1490,7 @@ export default function Home() {
                                   )
                                 : lines.lines[i]
                                   ? money(lines.lines[i])
-                                  : t('Price on request', 'कीमत पूछें')}
+                                  : t('Price to be checked', 'कीमत पूछनी है')}
                             </small>
                           </span>
                           <button
@@ -1509,18 +1536,19 @@ export default function Home() {
                                   return (
                                     (o?.restaurant ? o.restaurant + ' · ' : '') +
                                     (it.choice?.plates
-                                      ? describe(it, h)
+                                      ? describe(it, h, t)
                                       : count + t(count === 1 ? ' serving' : ' servings', ' प्लेट'))
                                   )
                                 if (it.category === 'guide')
                                   return (
-                                    describe(it, h) ||
+                                    describe(it, h, t) ||
                                     (o?.duration || 1) +
-                                      ' h · ' +
+                                      t(' h', ' घंटे') +
+                                      ' · ' +
                                       (o?.languages || t('Choose language', 'भाषा चुनें'))
                                   )
                                 return (
-                                  describe(it, h) ||
+                                  describe(it, h, t) ||
                                   t('Choose your pickup and destination', 'पिकअप और मंज़िल चुनें')
                                 )
                               })()}
@@ -1530,7 +1558,7 @@ export default function Home() {
                                 className="chip"
                                 onClick={() => browse(it.category as Category, i)}
                               >
-                                {t('Customise ', 'बदलें • ') +
+                                {t('Edit ', 'बदलें · ') +
                                   t(label[it.category][0], label[it.category][1])}
                               </button>
                               {it.category === 'stay' &&
@@ -1572,8 +1600,8 @@ export default function Home() {
                     {roomConflict && (
                       <p role="alert">
                         {t(
-                          'Your hotel has changed. Update the meal to dine in or choose the new hotel’s menu.',
-                          'होटल बदल गया है। भोजन का विकल्प बदलें।',
+                          'You changed hotels. Choose food from your new hotel or eat at the restaurant.',
+                          'आपने होटल बदला है। नए होटल से खाना चुनें या रेस्टोरेंट में खाएँ।',
                         )}
                       </p>
                     )}
@@ -1588,36 +1616,36 @@ export default function Home() {
                     <small>
                       {demo
                         ? t(
-                            'Sample checkout only. No payment or reservation will be made.',
-                            'यह केवल डेमो है। कोई भुगतान या बुकिंग नहीं होगी।',
+                            'Demo only. No money will be taken. Nothing will be booked.',
+                            'सिर्फ़ डेमो है। पैसा नहीं कटेगा और बुकिंग नहीं होगी।',
                           )
                         : canSend
                           ? t(
-                              'Your request will be checked before any booking. No payment now.',
-                              'पहले उपलब्धता की जाँच होगी। अभी भुगतान नहीं होगा।',
+                              'Ask for a price first. Sending a request doesn’t book anything or take payment.',
+                              'पहले कीमत पूछें। अनुरोध भेजने से बुकिंग नहीं होगी और पैसा नहीं कटेगा।',
                             )
                           : noService}
                     </small>
-                    {!demo && (
-                      <button className="primary" onClick={sampleCart}>
-                        {t('Purchase · Demo only', 'खरीदें • केवल डेमो')}
-                        <ArrowRight />
-                      </button>
-                    )}
                     {canSend && (
                       <button
                         className="primary"
                         disabled={roomConflict || p.items.some(missing) || p.items.length > 25}
                         onClick={() => go('contact')}
                       >
-                        {demo ? t('Purchase', 'खरीदें') : titles.contact}
+                        {demo ? t('Start demo checkout', 'डेमो बुकिंग शुरू करें') : titles.contact}
                         <ArrowRight />
                       </button>
                     )}
                     <button className="secondary" onClick={save}>
-                      {t('Save trip on this device', 'योजना सहेजें')}
+                      {t('Save on this device', 'इस फ़ोन या कंप्यूटर पर सेव करें')}
                       <BriefcaseBusiness size={18} />
                     </button>
+                    {!demo && (
+                      <button className="secondary" onClick={sampleCart}>
+                        {t('Try demo payment · ₹0', 'डेमो भुगतान देखें · ₹0')}
+                        <ArrowRight />
+                      </button>
+                    )}
                     <button className="secondary" onClick={share}>
                       <Share2 size={18} />
                       {t('Share plan', 'योजना साझा करें')}
@@ -1652,8 +1680,8 @@ export default function Home() {
                     {' '}
                     <label>
                       {t(
-                        'Travelling on behalf of someone? Enter their name.',
-                        'किसी और के लिए बुकिंग? उनका नाम लिखें।',
+                        'Booking for someone else? Their name (optional)',
+                        'किसी और के लिए है तो उनका नाम लिखें (ज़रूरी नहीं)',
                       )}
                       <input name="traveller" maxLength={90} />
                     </label>
@@ -1675,14 +1703,15 @@ export default function Home() {
                     </label>
                     <p className="soft">
                       {t(
-                        'Keep this device to view replies. This sends an enquiry only.',
-                        'जवाब इसी डिवाइस पर देखें। यह केवल अनुरोध है।',
+                        'This is an enquiry only. No payment. Open My trips in this browser to see replies.',
+                        'यह सिर्फ़ पूछताछ है। पैसा नहीं कटेगा। जवाब इसी ब्राउज़र में मेरी यात्राएँ खोलकर देखें।',
                       )}
                     </p>
                   </>
                 )}
+                {!canSend && <p role="alert">{noService}</p>}
                 <button disabled={busy || !canSend} className="primary">
-                  {demo ? t('Review purchase', 'खरीद विवरण देखें') : t('Send request', 'अनुरोध भेजें')}
+                  {demo ? t('Review demo order', 'डेमो का विवरण देखें') : t('Send enquiry', 'पूछताछ भेजें')}
                 </button>
               </form>
             )}
@@ -1690,8 +1719,8 @@ export default function Home() {
               <>
                 <p className="soft">
                   {t(
-                    'Private to this browser. Clearing its data removes access here.',
-                    'इस ब्राउज़र में सहेजा गया है। डेटा हटाने से यहाँ पहुँच खत्म होगी।',
+                    'Use this browser to come back. Clearing browser data removes access here.',
+                    'यहीं वापस आने के लिए यही ब्राउज़र खोलें। ब्राउज़र का डेटा मिटाने पर यहाँ से यात्रा नहीं देख पाएँगे।',
                   )}
                 </p>
                 {row(titles.details, () => go('details'), <MapPin />)}
@@ -1703,7 +1732,7 @@ export default function Home() {
                     <small>
                       {r.key
                         ? 'SY-' + r.id.split('-')[0].toUpperCase()
-                        : t('Saved plan • Unbooked', 'योजना • बुक नहीं')}
+                        : t('Saved plan · Not booked', 'योजना सेव हुई · बुकिंग नहीं हुई')}
                     </small>
                     <TripSummary p={r.plan} h={h} />
                     {r.key ? (
@@ -1728,7 +1757,7 @@ export default function Home() {
                             go('cart', true)
                           }}
                         >
-                          {t('Load into cart', 'कार्ट में खोलें')}
+                          {t('Put back in cart', 'कार्ट में वापस रखें')}
                         </button>
                         <button
                           className="round"
@@ -1780,21 +1809,34 @@ export default function Home() {
                 )}
                 <p>
                   {phone
-                    ? t('Call for help with a quote or an existing trip.', 'सहायता के लिए कॉल करें।')
-                    : t('Telephone support is not available yet.', 'फ़ोन सहायता अभी उपलब्ध नहीं है।')}
+                    ? t(
+                        'Call to ask about prices or a trip.',
+                        'कीमत या यात्रा के बारे में पूछने के लिए कॉल करें।',
+                      )
+                    : t('Phone help is unavailable right now.', 'अभी फ़ोन पर मदद उपलब्ध नहीं है।')}
                 </p>
-                {canSend ? (
+                {!demo &&
+                  (canSend ? (
+                    <p>
+                      {t(
+                        'Want us to call? Add a service to your cart and send an enquiry with your number.',
+                        'हमसे कॉल चाहिए? सेवा कार्ट में जोड़ें और अपने नंबर के साथ पूछताछ भेजें।',
+                      )}
+                    </p>
+                  ) : (
+                    <div className="summary">{noService}</div>
+                  ))}
+                {!demo && (
                   <p>
                     {t(
-                      'To ask for a callback, add a service and request a quote in Cart. For updates, open your request in My trips.',
-                      'कॉल के लिए कार्ट से कीमत पूछें। जवाब मेरी यात्राएँ में देखें।',
+                      'Already sent an enquiry? Open My trips, then Status & messages for replies, meal directions or ride updates.',
+                      'पूछताछ भेजी है? मेरी यात्राएँ में स्थिति और संदेश खोलें। जवाब, खाने का रास्ता और सवारी की खबर वहीं मिलेंगे।',
                     )}
                   </p>
-                ) : (
-                  <div className="summary">{noService}</div>
                 )}
-                {row(titles.directions, () => go('directions'), <MapPin />)}
                 {row(titles.trips, () => go('trips'), <MessageCircle />)}
+                {row(titles.directions, () => go('directions'), <MapPin />)}
+                {row(titles.all, () => go('all'), <ShoppingBag />)}
                 {row(titles.cart, () => go('cart'), <ShoppingBag />)}
                 {row(titles.privacy, () => go('privacy'))}
               </>
@@ -1839,8 +1881,8 @@ export default function Home() {
                 <h3>{t('Prices and confirmation', 'दर और पुष्टि')}</h3>
                 <p>
                   {t(
-                    'Plans are estimates. Only an explicit confirmation secures arrangements. Check inclusions, provider availability, early arrival fees and cancellation terms in your quote. Voluntary dakshina is separate. No online payments are collected here.',
-                    'योजना केवल अनुमान है। स्पष्ट पुष्टि पर ही बुकिंग होती है। कीमत, उपलब्धता, जल्दी आगमन और रद्द करने की शर्तें जाँचें। स्वैच्छिक दक्षिणा अलग है। यहाँ ऑनलाइन भुगतान नहीं लिया जाता।',
+                    'Wait for “Confirmed” in My trips before you travel. Check the price, what’s included, availability, early arrival fees and cancellation rules. Extra gifts to the priest are optional. We don’t take online payments here.',
+                    'यात्रा से पहले मेरी यात्राएँ में “पुष्टि हुई” देखें। कीमत, सुविधाएँ, जगह, जल्दी पहुँचने का शुल्क और रद्द करने के नियम जाँचें। अतिरिक्त दक्षिणा आपकी मर्ज़ी है। यहाँ ऑनलाइन भुगतान नहीं होता।',
                   )}
                 </p>
                 {policy && <p>{policy}</p>}
@@ -1849,10 +1891,22 @@ export default function Home() {
                 </small>
               </>
             )}
-            {message && <p role="alert">{message}</p>}
+            {message && (
+              <p role="alert">
+                {message === 'private-link'
+                  ? t(
+                      'This private link didn’t open. Check that you copied the whole link or open My trips in your original browser.',
+                      'निजी लिंक नहीं खुला। पूरा लिंक जाँचें या पुराने ब्राउज़र में मेरी यात्राएँ खोलें।',
+                    )
+                  : message}
+              </p>
+            )}
             {!writable && (
               <p role="alert">
-                {t('Browser storage unavailable. Changes may be lost.', 'ब्राउज़र सहेज नहीं सकता।')}
+                {t(
+                  'This browser can’t save changes. Keep a copy of your plan.',
+                  'इस ब्राउज़र में बदलाव सेव नहीं हो रहे। अपनी योजना की कॉपी रख लें।',
+                )}
               </p>
             )}
             {note && <p role="status">{note}</p>}

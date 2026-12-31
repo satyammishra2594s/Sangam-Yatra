@@ -95,23 +95,38 @@ export function near(offers: Offer[], city: City, origin: Point) {
     })
     .sort((a, b) => a.metres - b.metres || a.o.price - b.o.price)
 }
-export function describe(i: Item, h = 0) {
+export function placeName(name: string, t: (en: string, hi: string) => string) {
+  // Translate only the built-in landmarks. Keep the underlying route and custom addresses unchanged.
+  const names: Record<string, string> = {
+    'Vishnupad Temple': 'विष्णुपद मंदिर',
+    Devghat: 'देवघाट',
+    Akshayavat: 'अक्षयवट',
+    'Gandhi Maidan': 'गांधी मैदान',
+    'Gaya Airport': 'गया एयरपोर्ट',
+    'Mahabodhi Temple': 'महाबोधि मंदिर',
+    'Great Buddha Statue': 'विशाल बुद्ध प्रतिमा',
+    'Thai Monastery': 'थाई मठ',
+    'Gaya Junction': 'गया जंक्शन',
+    'Bodh Gaya bus stand': 'बोधगया बस स्टैंड',
+  }
+  return Object.hasOwn(names, name) ? t(name, names[name]) : name
+}
+export function describe(i: Item, h = 0, t = (a: string, b: string) => (h ? b : a)) {
   const c = i.choice
   if (!c) return ''
-  const t = (a: string, b: string) => (h ? b : a)
   return [
     c.route &&
-      c.route.from.name +
+      placeName(c.route.from.name, t) +
         (c.route.returnTrip ? t(' round trip to ', ' से वापसी सहित ') : t(' to ', ' से ')) +
-        c.route.to.name,
+        placeName(c.route.to.name, t),
     c.rooms && c.rooms + t(c.rooms === 1 ? ' room' : ' rooms', ' कमरे'),
     c.plates && c.plates + t(c.plates === 1 ? ' serving' : ' servings', ' प्लेट'),
     c.dining === 'room'
       ? t('Room service', 'कमरे में')
       : c.dining === 'pickup'
-        ? t('Pickup', 'पैक कराएँ')
+        ? t('Pick up my food', 'खुद लेकर जाएँ')
         : c.dining === 'restaurant'
-          ? t('Dine in', 'रेस्टोरेंट में')
+          ? t('Eat at the restaurant', 'रेस्टोरेंट में खाएँ')
           : '',
     c.language,
     c.hours && c.hours + t(' h', ' घंटे'),

@@ -33,6 +33,13 @@ const methods = [
   },
 ]
 export type DemoReceipt = { method: string; reference: string; at: string }
+// A demo quote ends in a fixed notice. Never transform an owner's real terms.
+export function demoTerms(trip: Trip, t: (en: string, hi: string) => string) {
+  return trip.terms.replace(
+    /(?:Example quote\. No payment or real reservation\.|नमूना प्रस्ताव। कोई भुगतान नहीं।)$/,
+    t('Demo prices only. Nothing has been booked or charged.', 'डेमो कीमतें हैं। न बुकिंग हुई, न पैसा कटा।'),
+  )
+}
 export function DemoCheckout({
   trip,
   h,
@@ -72,11 +79,11 @@ export function DemoCheckout({
       {stage === 'review' ? (
         <>
           <div className="summary">
-            <b>{t('Purchase summary', 'खरीद विवरण')}</b>
-            <p>{trip.terms}</p>
+            <b>{t('Demo order summary', 'डेमो ऑर्डर का विवरण')}</b>
+            <p>{demoTerms(trip, t)}</p>
           </div>
           <button className="primary" onClick={() => set('pay')}>
-            {t('Continue to payment', 'भुगतान करें')} <ArrowRight size={18} />
+            {t('Choose a demo payment method', 'डेमो भुगतान का तरीका चुनें')} <ArrowRight size={18} />
           </button>
           <button className="text" onClick={() => act('withdraw')}>
             {t('Cancel sample purchase', 'नमूना खरीद रद्द करें')}
@@ -93,8 +100,8 @@ export function DemoCheckout({
           {stage === 'failed' && (
             <p role="alert">
               {t(
-                'Simulated payment failed. Nothing was charged. Try again or choose another method.',
-                'डेमो भुगतान विफल हुआ। कोई राशि नहीं कटी। फिर से प्रयास करें या दूसरा तरीका चुनें।',
+                'Demo payment failed. ₹0 charged. Try again or choose another way to pay.',
+                'डेमो भुगतान नहीं हुआ। कोई पैसा नहीं कटा। फिर कोशिश करें या दूसरा तरीका चुनें।',
               )}
             </p>
           )}
@@ -121,13 +128,12 @@ export function DemoCheckout({
           <div className="paymentNote">
             <ShieldCheck size={21} />
             {t(
-              'Simulation only. No bank, payment app or card details needed.',
-              'केवल डेमो। बैंक, पेमेंट ऐप या कार्ड विवरण की ज़रूरत नहीं।',
+              'Demo only. You won’t be charged. Never enter a PIN or bank details here.',
+              'सिर्फ़ डेमो है। पैसा नहीं कटेगा। यहाँ कभी पिन या बैंक की जानकारी न दें।',
             )}
           </div>
           <button className="primary" onClick={pay}>
-            {t('Simulate payment', 'डेमो भुगतान')} ·{' '}
-            {method.id === 'UPI' ? t('UPI', 'यूपीआई') : method.id} · {money(trip.amount)}
+            {t('Try demo payment', 'डेमो भुगतान करें')} · {t(method.title[0], method.title[1])} · ₹0
           </button>
           <button className="text" onClick={() => set('review')}>
             {t('Back to summary', 'विवरण पर वापस जाएँ')}
@@ -145,6 +151,7 @@ export function Receipt({ trip, h }: { trip: Trip; h: number }) {
   const t = useText(h)
   const r = trip.demoReceipt
   if (!r) return null
+  const method = methods.find((m) => m.id === r.method)
   return (
     <div className="paymentResult">
       <CircleCheck size={43} />
@@ -157,7 +164,7 @@ export function Receipt({ trip, h }: { trip: Trip; h: number }) {
         </div>
         <div className="flex">
           <small>{t('Method', 'माध्यम')}</small>
-          {r.method}
+          {method ? t(method.title[0], method.title[1]) : r.method}
         </div>
         <div className="flex">
           <small>{t('Demo reference', 'डेमो संदर्भ')}</small>

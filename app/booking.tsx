@@ -2,7 +2,7 @@
 import { useText } from './i18n'
 import { MealGuide } from './meal-guide'
 import { useEffect, useState, useRef } from 'react'
-import { DemoCheckout, Receipt } from './payment'
+import { DemoCheckout, Receipt, demoTerms } from './payment'
 import { DemoMatch } from './matching'
 import { GuestRide } from './ride-view'
 import { includesRide } from '../lib/ride'
@@ -39,7 +39,17 @@ export function Booking({
       show(await request<Trip>(action, { ...payload, h, version: trip?.version, ...body }))
       return true
     } catch {
-      warn(say('Could not update. Refresh to see the latest status.', 'बदलाव नहीं हुआ। फिर से जाँचें।'))
+      warn(
+        action === 'message'
+          ? say(
+              'We couldn’t send your message. Check your connection and try again.',
+              'संदेश नहीं भेज पाए। इंटरनेट जाँचकर फिर कोशिश करें।',
+            )
+          : say(
+              'We couldn’t update this trip. Tap Refresh to check it before trying again.',
+              'यात्रा की जानकारी नहीं बदली जा सकी। फिर कोशिश करने से पहले दोबारा जाँचें दबाएँ।',
+            ),
+      )
       return false
     } finally {
       working(false)
@@ -61,7 +71,7 @@ export function Booking({
       <div ref={head} className="flex">
         <b>{trip?.ref || 'SY-' + saved.id.split('-')[0].toUpperCase()}</b>
         <button className="text" disabled={busy} onClick={() => act('read')}>
-          {say('Refresh', 'फिर देखें')}
+          {say('Refresh', 'दोबारा जाँचें')}
         </button>
       </div>
       {err && <p role="alert">{err}</p>}
@@ -70,7 +80,13 @@ export function Booking({
           {demo && trip.demoReceipt ? (
             <Receipt trip={trip} h={h} />
           ) : (
-            <h3>{say(label[trip.status][0], label[trip.status][1])}</h3>
+            <h3>
+              {trip.status === 'quoted'
+                ? say('Price received', 'कीमत मिली')
+                : trip.status === 'accepted'
+                  ? say('Price accepted', 'कीमत मान ली')
+                  : say(label[trip.status][0], label[trip.status][1])}
+            </h3>
           )}
           <MealGuide
             p={trip.plan}
@@ -116,8 +132,8 @@ export function Booking({
           {trip.status === 'requested' && (
             <p>
               {say(
-                'Awaiting availability and pricing. Nothing has been booked yet.',
-                'उपलब्धता और दर की प्रतीक्षा है। बुकिंग अभी नहीं हुई है।',
+                'We’ll check the price and availability. Nothing is booked yet. Check here for a reply.',
+                'हम कीमत और जगह जाँचेंगे। अभी बुकिंग नहीं हुई है। जवाब यहीं देखें।',
               )}
             </p>
           )}
@@ -125,21 +141,29 @@ export function Booking({
           {trip.amount > 0 && !(demo && trip.status === 'quoted') && (
             <article className="block">
               <b>
-                {say('Quoted total', 'कुल प्रस्ताव')} · {money(trip.amount)}
+                {say('Price offered', 'बताई गई कीमत')} · {money(trip.amount)}
               </b>
-              <p>{trip.terms}</p>
+              <p>{demo ? demoTerms(trip, say) : trip.terms}</p>
             </article>
           )}
           {!demo && trip.status === 'quoted' && (
-            <button disabled={busy} className="primary" onClick={() => act('accept')}>
-              {say('Accept quote and terms', 'दर और शर्तें स्वीकार करें')}
-            </button>
+            <>
+              <p>
+                {say(
+                  'Check the total, what’s included and the cancellation rules. Accepting the price still leaves your booking unconfirmed.',
+                  'कुल कीमत, सुविधाएँ और रद्द करने के नियम जाँचें। कीमत मानने के बाद भी बुकिंग की पुष्टि बाकी रहेगी।',
+                )}
+              </p>
+              <button disabled={busy} className="primary" onClick={() => act('accept')}>
+                {say('Accept price and terms', 'कीमत और शर्तें मानें')}
+              </button>
+            </>
           )}
           {trip.status === 'accepted' && (
             <p>
               {say(
-                'Quote accepted. Awaiting final confirmation.',
-                'प्रस्ताव स्वीकार हुआ। अंतिम पुष्टि की प्रतीक्षा है।',
+                'You accepted the price. Wait for “Confirmed” before you travel.',
+                'आपने कीमत मान ली है। जाने से पहले “पुष्टि हुई” दिखने का इंतज़ार करें।',
               )}
             </p>
           )}
@@ -159,8 +183,8 @@ export function Booking({
               {!demo && (
                 <p>
                   {say(
-                    'Send any changes or cancellation requests below.',
-                    'बदलाव या रद्द करने के लिए नीचे संदेश भेजें।',
+                    'Need to change or cancel? Send a message below.',
+                    'बदलना या रद्द करना है? नीचे संदेश भेजें।',
                   )}
                 </p>
               )}
@@ -208,7 +232,7 @@ export function Booking({
             </p>
           )}
           <div ref={help} className="noPrint stack">
-            <Thread trip={trip} h={h} send={(text) => act('message', { text })} />
+            <Thread demo={demo} trip={trip} h={h} send={(text) => act('message', { text })} />
           </div>
         </>
       )}

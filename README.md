@@ -4,9 +4,9 @@ A multilingual trip planner for Gaya Ji and Bodh Gaya, with a separate, single-o
 
 ## Client walkthrough
 
-Open **/demo#cart**, choose **Try a sample cart**, then **Purchase → Review purchase → Continue to payment**. UPI is the default. Keep it selected or choose a test card or net banking, then press **Simulate payment**. The optional failure switch demonstrates retry. All amounts, providers and reviews here are fictional. No payment service, bank credentials or real booking API is involved. Use **Track sample ride** after checkout or open **/demo#tracking** to play a sample journey in GPS or keypad mode. Show the receipt, finish the trip and leave a review. **Restart** clears demo data in this tab.
+Open **/demo#cart**, choose **Try a demo cart**, then **Start demo checkout → Review demo order → Choose a demo payment method**. UPI is the default. Keep it selected or choose a test card or net banking, then press **Try demo payment**. The optional failure switch demonstrates retry. All amounts, providers and reviews here are fictional. No payment service, bank credentials or real booking API is involved. Use **Track sample ride** after checkout or open **/demo#tracking** to play a sample journey in GPS or keypad mode. Show the receipt, finish the trip and leave a review. **Restart** clears demo data in this tab.
 
-The main cart has a **Purchase · Demo only** shortcut. It maps services to example rates and sample accommodation dates in the demo. It leaves the original plan intact. Direct enquiries and provider applications start paused in production.
+The main cart has a **Try demo payment · ₹0** shortcut. It maps services to example rates and sample accommodation dates in the demo. It leaves the original plan intact. Direct enquiries and provider applications start paused in production.
 
 ## Operating the site
 
@@ -59,7 +59,7 @@ The private store uses conditional writes and one file per record type, capped a
 
 ## Planning, food and local rides
 
-Open **/demo#planner** for the flip cards. Gaya Ji offers accommodation, Pinddaan with a Panda, a ride and meals. Bodh Gaya omits Pinddaan. Guides and puja kits are optional extras where available. Save each choice or skip, then use Review to return to any step. Group size and the budget suggestion are available above the cards. Dates only apply to accommodation, including packages containing a stay. Removing the last stay clears the dates. The owner’s assisted booking form follows the same rule.
+Open **/demo#planner** for the flip cards. Gaya Ji offers accommodation, Pinddaan with a Panda, a ride and meals. Bodh Gaya omits Pinddaan. Guides and puja kits are optional extras where available. Save each choice or skip, then use Review to return to any step. Choose **Update cart** to keep your choices. Sending an enquiry or accepting a price does not confirm a booking. Wait for **Confirmed** in **My trips → Status & messages**. Group size and the budget suggestion are available above the cards. Dates only apply to accommodation, including packages containing a stay. Removing the last stay clears the dates. The owner’s assisted booking form follows the same rule.
 
 For an independent ride use **/#local** or **/demo#local**. A local ride keeps the existing cart intact. Unavailable live service leads to a labelled preview. The demo simulates UPI and shows the gross ride fare as an earnings preview after acceptance. No funds move. Use live bookings only with verified partners and agreed rates.
 

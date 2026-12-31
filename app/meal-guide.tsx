@@ -35,26 +35,26 @@ export function MealGuide({
       {demo && (
         <small>
           {t(
-            'Sample locations only. No food will be prepared.',
-            'नमूना स्थान हैं। असली भोजन तैयार नहीं होगा।',
+            'Demo only. No food will be prepared. Please don’t go to this address.',
+            'सिर्फ़ डेमो है। खाना नहीं बनेगा। इस पते पर न जाएँ।',
           )}
         </small>
       )}
       {stops.map((s) => (
         <MealStep key={s.index} {...{ p, h, s, trip, demo }} />
       ))}
-      {!ready && !complete && (
+      {!demo && !ready && !complete && (
         <small>
           {t(
-            'Wait for booking confirmation before leaving. Check the address and serving time in your quote.',
-            'निकलने से पहले बुकिंग की पुष्टि का इंतज़ार करें। प्रस्ताव में पता और समय जाँचें।',
+            'Wait for confirmation before you go. Check the place and meal time here first.',
+            'पुष्टि होने के बाद ही जाएँ। पहले यहाँ जगह और खाने का समय जाँचें।',
           )}
         </small>
       )}
       {ask && !complete && (
         <button type="button" className="text noPrint" onClick={ask}>
           <MessageCircle size={17} />
-          {t('Ask about my meal', 'भोजन के बारे में पूछें')}
+          {t('Write a message about my meal', 'खाने के बारे में संदेश लिखें')}
         </button>
       )}
       {ready && (
@@ -93,11 +93,15 @@ function MealStep({
   const mode = room
     ? t('Room service', 'कमरे में सेवा')
     : pickup
-      ? t('Takeaway', 'पैक कराएँ')
+      ? t('Pick up my food', 'खुद लेकर जाएँ')
       : item.category === 'package'
         ? t('Package meal', 'पैकेज का भोजन')
-        : t('Dine in', 'रेस्टोरेंट में')
+        : t('Eat at the restaurant', 'रेस्टोरेंट में खाएँ')
   const saved = trip && ['confirmed', 'completed', 'quoted', 'accepted'].includes(trip.status)
+  const entrance =
+    demo && s.entrance && !room
+      ? t('Main entrance, ground floor, counter 2', 'मुख्य द्वार से अंदर, भूतल पर काउंटर २')
+      : s.entrance
   const guide = room
     ? t(
         'Stay in your room. Confirm your room number privately with hotel reception and ask when to expect delivery.',
@@ -105,25 +109,27 @@ function MealStep({
       )
     : pickup
       ? t(
-          'Go to the takeaway counter. Show your reference and check the dishes before leaving.',
-          'पार्सल काउंटर पर बुकिंग नंबर दिखाएँ। जाने से पहले व्यंजन जाँच लें।',
+          'Show your booking number at the pickup counter. Check your food before you leave.',
+          'पार्सल काउंटर पर बुकिंग नंबर दिखाएँ। जाने से पहले खाना जाँच लें।',
         )
       : t(
-          'Show your booking reference at the entrance and ask where to sit.',
-          'प्रवेश पर बुकिंग नंबर दिखाकर बैठने की जगह पूछें।',
+          'Show your booking number at the entrance and ask where to sit.',
+          'अंदर जाते समय बुकिंग नंबर दिखाएँ और पूछें कि कहाँ बैठना है।',
         )
   return (
     <article className="stack mealStep">
       <small>
         {mode} · {item.name.split(' · ')[0] || t('Requested meal', 'माँगा गया भोजन')}
       </small>
-      <strong>{s.place || t('Kitchen to be confirmed', 'रेस्टोरेंट की पुष्टि बाकी है')}</strong>
+      <strong>{s.place || t('Restaurant details pending', 'रेस्टोरेंट की जानकारी बाकी है')}</strong>
       {(s.address || s.point) && <span>{where}</span>}
-      {s.entrance && !room && <span>{s.entrance}</span>}
+      {entrance && !room && <span>{entrance}</span>}
       {s.when && (
         <b>
-          {saved ? t('Meal time', 'भोजन का समय') : t('Requested time', 'अनुरोधित समय')} · {s.when}{' '}
-          IST
+          {trip && ['confirmed', 'completed'].includes(trip.status)
+            ? t('Meal time', 'भोजन का समय')
+            : t('Requested time', 'अनुरोधित समय')}{' '}
+          · {s.when} IST
         </b>
       )}
       {room && s.entrance && saved && !demo && (
@@ -139,8 +145,8 @@ function MealStep({
           {(!s.place || (!room && !go) || !s.when) && (
             <strong>
               {t(
-                'Missing details? Ask support to confirm the exact place and time first.',
-                'जानकारी अधूरी है। पहले सहायता टीम से जगह और समय की पुष्टि करें।',
+                'Place or time missing? Message us here before you leave.',
+                'जगह या समय नहीं दिख रहा? निकलने से पहले यहीं संदेश भेजें।',
               )}
             </strong>
           )}
@@ -155,7 +161,7 @@ function MealStep({
                   href={mealMap(s, p.city, 'walking')}
                 >
                   <Footprints size={17} />
-                  {t('Walk', 'पैदल')}
+                  {t('Walking route', 'पैदल रास्ता')}
                 </a>
                 <a
                   className="chip"
@@ -164,7 +170,7 @@ function MealStep({
                   href={mealMap(s, p.city, 'driving')}
                 >
                   <Car size={17} />
-                  {t('By road', 'सड़क मार्ग')}
+                  {t('Driving route', 'गाड़ी का रास्ता')}
                 </a>
               </div>
               <small>
@@ -187,7 +193,7 @@ function MealStep({
                 <Languages size={19} />
                 {show
                   ? t('Hide destination card', 'कार्ड छिपाएँ')
-                  : t('Show driver in Hindi', 'ड्राइवर को दिखाएँ')}
+                  : t('Show the driver this address in Hindi', 'ड्राइवर को हिंदी में पता दिखाएँ')}
               </button>
               {show && (
                 <div lang="hi" className="mealDriver">

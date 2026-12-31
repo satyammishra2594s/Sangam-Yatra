@@ -1,7 +1,7 @@
 'use client'
-import { useText } from './i18n'
+import { Language, useText } from './i18n'
 import { describe, group } from '../lib/travel'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   X,
   BedDouble,
@@ -245,12 +245,12 @@ export function Budget({
   return (
     <>
       <label>
-        {t('Approximate budget (₹)', 'अनुमानित बजट (₹)')}
+        {t('About how much for everyone (₹)?', 'सब मिलाकर लगभग कितने रुपये (₹)?')}
         <input
           type="number"
           min="0"
           max="10000000"
-          placeholder={t('Flexible', 'कोई सीमा नहीं')}
+          placeholder={t('Skip budget', 'बजट छोड़ें')}
           value={p.budget || ''}
           onChange={(e) =>
             change({ budget: Math.min(1e7, Math.max(0, Math.floor(Number(e.target.value)))) })
@@ -258,9 +258,10 @@ export function Budget({
         />
       </label>
       <small>
-        {h
-          ? 'पूरे समूह का अनुमान। थोड़ा ऊपर या नीचे के विकल्प भी दिखेंगे।'
-          : 'For the whole group. We’ll look just above and below your target.'}
+        {t(
+          'Leave it blank to skip. We can suggest options a little above or below this amount.',
+          'चाहें तो खाली छोड़ें। हम इससे थोड़ा कम या ज़्यादा के विकल्प सुझा सकते हैं।',
+        )}
       </small>
       <div className="chips">
         {[...budgets, 0].map((v) => (
@@ -270,7 +271,7 @@ export function Budget({
             key={v}
             onClick={() => change({ budget: v })}
           >
-            {v ? money(v) : t('Flexible', 'कोई सीमा नहीं')}
+            {v ? money(v) : t('Skip budget', 'बजट छोड़ें')}
           </button>
         ))}
       </div>
@@ -279,13 +280,14 @@ export function Budget({
 }
 export function TripSummary({ p, h }: { p: Plan; h: number }) {
   const t = useText(h)
+  const locale = useContext(Language)
   return (
     <div className="summary">
       <b>{t(label[p.city][0], label[p.city][1])}</b> · {t(group(p, h), group(p, h))}
       {hasStay(p) && p.start && (
         <>
           {' '}
-          · {t('Stay', 'ठहरना')} · {timeLabel(p, h)}
+          · {t('Stay', 'ठहरना')} · {timeLabel(p, h, locale)}
         </>
       )}
       {p.budget ? ' · ' + t('Around ', 'लगभग ') + money(p.budget) : ''}
@@ -295,7 +297,7 @@ export function TripSummary({ p, h }: { p: Plan; h: number }) {
             (it) =>
               (it.name || t(label[it.category][0], label[it.category][1])) +
               (it.qty > 1 ? ' × ' + it.qty : '') +
-              (describe(it, h) ? ' (' + describe(it, h) + ')' : ''),
+              (describe(it, h, t) ? ' (' + describe(it, h, t) + ')' : ''),
           )
           .join(' · ')}
       </div>
@@ -307,11 +309,13 @@ export function Thread({
   h,
   send,
   admin = false,
+  demo = false,
 }: {
   trip: Trip
   h: number
   send: (text: string) => Promise<boolean>
   admin?: boolean
+  demo?: boolean
 }) {
   const t = useText(h)
   const [draft, setDraft] = useState('')
@@ -328,7 +332,11 @@ export function Thread({
                 timeStyle: 'short',
               })}
             </small>
-            <p>{m.text}</p>
+            <p>
+              {demo && m.author === 'owner'
+                ? t('Demo reply · Message received.', 'डेमो जवाब · संदेश मिला।')
+                : m.text}
+            </p>
           </div>
         ))}
       </div>

@@ -61,9 +61,10 @@ export function Directions({ city, h }: { city: City; h: number }) {
           </a>
         ))}
       <small>
-        {h
-          ? 'रास्ते Google Maps में खुलेंगे। भीड़ के समय मार्ग बदल सकते हैं। स्थानीय निर्देश मानें।'
-          : 'Directions open in Google Maps. Crowds can change access routes. Follow local directions on arrival.'}
+        {t(
+          'Routes open in Google Maps. Crowds can close roads. Follow local signs when you arrive.',
+          'रास्ता Google Maps में खुलेगा। भीड़ में सड़कें बंद हो सकती हैं। वहाँ लगे संकेत देखें।',
+        )}
       </small>
     </>
   )
@@ -102,7 +103,7 @@ export function Itinerary({
         .filter((_, i) => i === selected[c]),
     ),
   )
-  const text = familyText(stops, h)
+  const text = familyText(stops, h, t)
   const overlap = stops.length === 2 && stops[1].start && stops[0].end > stops[1].start
   async function share() {
     try {

@@ -40,8 +40,8 @@ export function PurposeChecks({
   }
   return (
     <fieldset className={'visitChecks ' + (full ? 'full' : 'compact')}>
-      <legend>{t('What brings you here?', 'आप क्यों आए हैं?')}</legend>
-      <p>{t('Select all that apply', 'एक से ज़्यादा चुन सकते हैं')}</p>
+      <legend>{t('Why are you visiting?', 'क्यों आए हैं?')}</legend>
+      <p>{t('Pick one or more', 'एक या ज़्यादा चुनें')}</p>
       <div>
         {reasonsFor(city).map((r) => {
           const checked = value.reasons.includes(r)
@@ -88,8 +88,8 @@ export function ChooseVisit({
     .filter((i) => i.category !== 'package' && !cards.includes(i.category))
     .map((i) => i.name || t(label[i.category][0], label[i.category][1]))
   const names: Record<Category, string> = {
-    stay: t('Accommodation', 'ठहरना'),
-    panda: t('Panda (priest)', 'पंडा जी'),
+    stay: t('Places to stay', 'ठहरने की जगह'),
+    panda: t('Panda (local priest)', 'पंडा जी (पुरोहित)'),
     ride: t(label.ride[0], label.ride[1]),
     meal: t(label.meal[0], label.meal[1]),
     guide: t(label.guide[0], label.guide[1]),
@@ -102,8 +102,8 @@ export function ChooseVisit({
         <legend>{t('Which services do you need?', 'कौन सी सेवाएँ चाहिए?')}</legend>
         <small>
           {t(
-            'Choose any combination. You can skip a service later.',
-            'अपनी पसंद की सेवाएँ चुनें। बाद में भी छोड़ सकते हैं।',
+            'Tick what you need. You can skip any step later.',
+            'जो चाहिए उसे चुनें। बाद में कोई भी कदम छोड़ सकते हैं।',
           )}
         </small>
         <div>
@@ -133,13 +133,18 @@ export function ChooseVisit({
         <small role="status">
           {t('Left out of this plan', 'इस योजना से बाहर')} · {removed.join(', ')}.{' '}
           {t(
-            'Your cart changes only when you choose Review cart.',
-            'कार्ट तभी बदलेगा जब आप कार्ट देखें चुनेंगे।',
+            'Your cart changes only when you tap “Update cart”.',
+            '“कार्ट बदलें” दबाने पर ही कार्ट बदलेगा।',
           )}
         </small>
       )}
       {p.items.some((i) => i.category === 'package') && (
         <small>{t('Existing packages stay in your cart.', 'पहले से चुने पैकेज कार्ट में रहेंगे।')}</small>
+      )}
+      {!cards.length && (
+        <small role="status">
+          {t('Choose at least one service to continue.', 'आगे बढ़ने के लिए कम से कम एक सेवा चुनें।')}
+        </small>
       )}
       <button className="primary" disabled={!cards.length} onClick={begin}>
         {t('Continue', 'आगे बढ़ें')}{' '}

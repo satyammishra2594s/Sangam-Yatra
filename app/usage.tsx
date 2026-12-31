@@ -95,8 +95,8 @@ export function useUsage(
           <>
             <span>
               {t(
-                'Allow usage analytics? We use a browser ID, approximate city, service choices and selected visit reasons to measure demand. Optional.',
-                'क्या आप उपयोग के आँकड़े साझा करेंगे? माँग समझने के लिए ब्राउज़र आईडी, अनुमानित शहर, सेवाएँ और चुने गए यात्रा कारण लिए जाते हैं। यह वैकल्पिक है।',
+                'Help us understand what travellers need? If you agree, we use a browser ID, approximate city, services and reasons for visiting. It’s optional.',
+                'यात्रियों की ज़रूरत समझने में मदद करेंगे? आपकी मर्ज़ी से हम ब्राउज़र की पहचान, अनुमानित शहर, चुनी सेवाएँ और आने की वजह इस्तेमाल करेंगे।',
               )}
             </span>
             <button onClick={() => consent('yes')}>{t('Allow', 'अनुमति दें')}</button>

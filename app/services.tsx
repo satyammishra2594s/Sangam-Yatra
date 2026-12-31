@@ -1,4 +1,5 @@
 'use client'
+import { offerDetails } from './languages'
 import { useText } from './i18n'
 import { MealGuide } from './meal-guide'
 import { useState, useEffect } from 'react'
@@ -18,6 +19,7 @@ import {
   type Choice,
   type Place,
   type Route,
+  placeName,
   places,
   usualRoute,
   km,
@@ -54,7 +56,12 @@ function Locate({ h, set }: { h: number; set: (q: Point, accuracy: number) => vo
   function locate() {
     const fail = () => {
       busy(false)
-      note(t('Location unavailable. Choose a landmark or a pin.', 'स्थान नहीं मिला। जगह चुनें।'))
+      note(
+        t(
+          'Can’t find your location. Choose a nearby place or tap the map.',
+          'आपकी जगह नहीं मिली। पास की जगह चुनें या नक्शे पर दबाएँ।',
+        ),
+      )
     }
     if (!navigator.geolocation) return fail()
     busy(true)
@@ -82,11 +89,9 @@ function Locate({ h, set }: { h: number; set: (q: Point, accuracy: number) => vo
     </>
   )
 }
-function range(m: number, h: number) {
+function range(m: number, h: number, t: ReturnType<typeof useText>) {
   return !Number.isFinite(m)
-    ? h
-      ? 'दूरी उपलब्ध नहीं'
-      : 'Distance unavailable'
+    ? t('Distance unavailable', 'दूरी नहीं मिली')
     : m < 1000
       ? m + (h ? ' मी' : ' m')
       : (m / 1000).toFixed(1) + (h ? ' किमी' : ' km')
@@ -131,6 +136,12 @@ function RouteFields({
   }
   return (
     <div className="routeEditor stack">
+      <small>
+        {t(
+          'Choose a place from each list or set it on the map. Check both stops before choosing a ride.',
+          'सूची या नक्शे से दोनों जगहें चुनें। सवारी चुनने से पहले दोनों जाँच लें।',
+        )}
+      </small>
       {(['from', 'to'] as const).map((key) => {
         const pickup = key === 'from'
         const title = pickup ? t('Pickup', 'कहाँ से') : t('Drop-off', 'कहाँ तक')
@@ -159,10 +170,14 @@ function RouteFields({
               >
                 {!standard && <option value="">{route[key].name}</option>}
                 {list.map((x) => (
-                  <option key={x.name}>{x.name}</option>
+                  <option key={x.name} value={x.name}>
+                    {placeName(x.name, t)}
+                  </option>
                 ))}
                 <option value="pin">{t('Choose a point on the map', 'नक्शे से चुनें')}</option>
-                <option value="google">{t('Import Google Maps pin', 'Google Maps से पिन लें')}</option>
+                <option value="google">
+                  {t('Paste a Google Maps link', 'Google Maps लिंक डालें')}
+                </option>
               </select>
             </label>
             {!standard && !route[key].name.includes(coordinates(route[key].point)) && (
@@ -194,7 +209,9 @@ function RouteFields({
                 }
               >
                 <MapPinned size={15} />
-                {pickup ? t('Pin pickup', 'पिकअप चुनें') : t('Pin drop', 'मंज़िल चुनें')}
+                {pickup
+                  ? t('Set pickup on map', 'नक्शे पर पिकअप चुनें')
+                  : t('Set drop-off on map', 'नक्शे पर मंज़िल चुनें')}
               </button>
               <button
                 type="button"
@@ -250,14 +267,14 @@ function RouteFields({
           </b>
           <a className="text" href={googleRoute(route)} rel="noreferrer" target="_blank">
             <Navigation size={15} />
-            {t('Check route', 'रास्ता देखें')}
+            {t('See route in Google Maps', 'Google Maps में रास्ता देखें')}
           </a>
         </div>
       )}
       <small>
         {t(
-          'Estimated distance uses straight-line distance plus 30%. Roads and final fares may differ. Only submit a pinned route if you want to share it with the ride team.',
-          'दूरी सीधी दूरी से 30% ज़्यादा मानकर निकाली गई है। असली रास्ता और किराया बदल सकते हैं। अनुरोध पर पिन सवारी टीम को मिलेंगे।',
+          'We add 30% to the direct distance to estimate the route. Road distance and fare may change. Sending a request shares your pins with the ride team.',
+          'हम सीधी दूरी में 30% जोड़कर रास्ते का अंदाज़ा लगाते हैं। सड़क की दूरी और किराया बदल सकते हैं। अनुरोध भेजने पर सवारी टीम आपकी चुनी जगहें देखेगी।',
         )}
       </small>
     </div>
@@ -352,7 +369,7 @@ export function ServiceBuilder({
     ({ o }) =>
       (filter !== 'stay' || (!!stay && o.hotelId === stay.id)) &&
       (filter !== 'outside' || !o.hotelId) &&
-      [o.name, o.restaurant, o.info, o.location]
+      [o.name, o.restaurant, o.info, offerDetails(o, t), o.location]
         .join(' ')
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
@@ -414,7 +431,7 @@ export function ServiceBuilder({
     <div className="stack builder">
       {ride && localRide && (
         <button type="button" className="secondary" onClick={localRide}>
-          {t('Just a ride? Book an auto or Toto', 'सिर्फ़ सवारी चाहिए? ऑटो या टोटो लें')}
+          {t('Just need a ride? Choose an auto or Toto', 'सिर्फ़ सवारी चाहिए? ऑटो या टोटो चुनें')}
           <ArrowRight size={17} />
         </button>
       )}
@@ -428,17 +445,30 @@ export function ServiceBuilder({
           editing={editing}
         />
       )}
+      {ride && pinOpen && (
+        <small role="status">
+          {t('Confirm or cancel the pin to continue.', 'आगे बढ़ने के लिए जगह पक्की करें या रद्द करें।')}
+        </small>
+      )}
       {ride && !pinOpen && !valid && (
         <p role="alert">
           {t(
-            'Choose two different local stops at least 50 m apart, within 200 km.',
-            'दो अलग स्थान चुनें जिनकी दूरी 50 मीटर से 200 किमी तक हो।',
+            'Change one stop. The two places must be 50 m to 200 km apart and in the service area.',
+            'एक जगह बदलें। दोनों जगहें सेवा क्षेत्र में हों और दूरी 50 मीटर से 200 किमी हो।',
           )}
         </p>
       )}
       {room && (
         <>
           <Dates p={dates} h={h} change={(a) => changeDates((old) => ({ ...old, ...a }))} />
+          {dates.start && dates.end && dates.end < dates.start && (
+            <p role="alert">
+              {t(
+                'Check-out must be on or after check-in.',
+                'जाने की तारीख आने की तारीख से पहले नहीं हो सकती।',
+              )}
+            </p>
+          )}
           <div className="flex">
             <b>
               {t(group(p, h), group(p, h))} · {Math.max(nights(dates), 1)}{' '}
@@ -450,7 +480,7 @@ export function ServiceBuilder({
                 checked={diningOnly}
                 onChange={(e) => dining(e.target.checked)}
               />
-              {t('With dining', 'रेस्टोरेंट वाला होटल')}
+              {t('Has a restaurant', 'रेस्टोरेंट वाला होटल')}
             </label>
           </div>
         </>
@@ -475,7 +505,9 @@ export function ServiceBuilder({
               {!places[p.city].some((x) => x.name === origin.name) &&
                 origin.name !== stay?.name && <option value={origin.name}>{origin.name}</option>}
               {places[p.city].map((x) => (
-                <option key={x.name}>{x.name}</option>
+                <option key={x.name} value={x.name}>
+                  {placeName(x.name, t)}
+                </option>
               ))}
             </select>
           </label>
@@ -484,7 +516,12 @@ export function ServiceBuilder({
               h={h}
               set={(point) => setOrigin({ name: t('My position', 'मेरा स्थान'), point })}
             />
-            <small>{t('Straight-line distance', 'सीधी दूरी')}</small>
+            <small>
+              {t(
+                'Direct distance. The road may be longer.',
+                'यह सीधी दूरी है। सड़क का रास्ता लंबा हो सकता है।',
+              )}
+            </small>
           </div>
           <input
             type="search"
@@ -512,7 +549,7 @@ export function ServiceBuilder({
           {filter === 'stay' && !booked && (
             <>
               <label>
-                {t('Already staying at', 'मेरा वर्तमान होटल')}
+                {t('Where are you staying?', 'कहाँ ठहरे हैं?')}
                 <select
                   value={atHotel}
                   onChange={(e) => {
@@ -537,8 +574,8 @@ export function ServiceBuilder({
               </label>
               <small>
                 {t(
-                  'Only food will be added. The hotel will verify your stay before delivery.',
-                  'केवल भोजन जोड़ा जाएगा। डिलीवरी से पहले होटल आपके ठहरने की पुष्टि करेगा।',
+                  'You’re adding food only. The hotel will check you’re staying there before delivery.',
+                  'सिर्फ़ खाना जोड़ा जाएगा। भेजने से पहले होटल जाँचेगा कि आप वहाँ ठहरे हैं।',
                 )}
               </small>
             </>
@@ -548,10 +585,15 @@ export function ServiceBuilder({
       )}
       {!all.length && !mode && (
         <div className="summary stack">
-          <b>{t('No published options here yet.', 'यहाँ अभी कोई सूची प्रकाशित नहीं हुई है।')}</b>
+          <b>
+            {t(
+              'No options listed here yet. Tell us what you need below.',
+              'अभी विकल्प नहीं हैं। नीचे अपनी ज़रूरत लिखें।',
+            )}
+          </b>
           {!demo && (
             <button className="secondary" onClick={openDemo}>
-              {t('Explore sample options & prices', 'नमूने और दरें देखें')}
+              {t('See demo choices and prices', 'डेमो में विकल्प और कीमतें देखें')}
               <ArrowRight size={17} />
             </button>
           )}
@@ -562,8 +604,8 @@ export function ServiceBuilder({
           {!kitchens.size && (
             <p>
               {t(
-                'No menu matches. Try another place or request a dish.',
-                'कोई विकल्प नहीं मिला। दूसरी जगह देखें या व्यंजन की माँग करें।',
+                'No matches. Try another name or change the filter.',
+                'कुछ नहीं मिला। दूसरा नाम खोजें या विकल्प बदलें।',
               )}
             </p>
           )}
@@ -581,7 +623,7 @@ export function ServiceBuilder({
                   <div>
                     <strong>{name}</strong>
                     <small>
-                      {hotel?.name || address} · {range(metres, h)}
+                      {hotel?.name || address} · {range(metres, h, t)}
                     </small>
                   </div>
                   {(point || address) && (
@@ -625,7 +667,12 @@ export function ServiceBuilder({
         </>
       )}
       {!meal && diningOnly && !options.length && (
-        <p>{t('No stay with a published menu here.', 'भोजन सूची वाला होटल उपलब्ध नहीं है।')}</p>
+        <p>
+          {t(
+            'No menus found. Turn off the restaurant filter to see other stays.',
+            'मेन्यू नहीं मिला। बाकी जगहें देखने के लिए रेस्टोरेंट का निशान हटाएँ।',
+          )}
+        </p>
       )}
       {ride && options.length > 0 && <h3>{t('Choose a vehicle', 'वाहन चुनें')}</h3>}
       {!meal &&
@@ -656,8 +703,8 @@ export function ServiceBuilder({
                       ? ' + ' + money(o.perKm) + '/km'
                       : ' ' + t(label[o.unit][0], label[o.unit][1]))
                   : guide
-                    ? o.languages || o.info
-                    : o.info}
+                    ? o.languages || offerDetails(o, t)
+                    : offerDetails(o, t)}
               </small>
               {room && (
                 <small>
@@ -682,7 +729,7 @@ export function ServiceBuilder({
               </b>
               <small>
                 {ride
-                  ? t('fare', 'किराया')
+                  ? t('estimated fare', 'लगभग किराया')
                   : guide
                     ? (o.duration || 1) + ' h'
                     : t('stay total', 'कुल')}
@@ -701,7 +748,7 @@ export function ServiceBuilder({
         >
           {meal
             ? t('Request another dish', 'दूसरा व्यंजन माँगें')
-            : t('Request a custom quote', 'अपनी कीमत पूछें')}
+            : t('Describe what you need', 'अपनी ज़रूरत बताएँ')}
         </button>
       )}
       {(current || custom || !all.length) && (
@@ -720,7 +767,7 @@ export function ServiceBuilder({
               </button>
             )}
           </div>
-          {current && <small>{current.info}</small>}
+          {current && <small>{offerDetails(current, t)}</small>}
           {room && (
             <>
               {current?.unit === 'bed' ? (
@@ -737,32 +784,27 @@ export function ServiceBuilder({
                 />
               )}
               <small>
-                {Math.max(1, nights(dates))}{' '}
-                {t(
-                  nights(dates) > 1
-                    ? 'nights · Adjust check-in and check-out above.'
-                    : 'night · Adjust check-in and check-out above.',
-                  'रात · ऊपर की तिथियाँ बदलें।',
-                )}
+                {Math.max(1, nights(dates))} {t(nights(dates) > 1 ? 'nights' : 'night', 'रात')} ·{' '}
+                {t('Change your stay dates above.', 'ठहरने की तारीखें ऊपर बदलें।')}
               </small>
             </>
           )}
           {meal && (
             <>
               <Step
-                title={t('Servings', 'प्लेट')}
+                title={t('Plates', 'प्लेट')}
                 value={c.plates!}
                 max={90}
                 onChange={(plates) => merge({ plates })}
               />
               <label>
-                {t('How would you like it?', 'कैसे लेना चाहेंगे?')}
+                {t('How will you get your food?', 'खाना कैसे लेंगे?')}
                 <select
                   value={c.dining}
                   onChange={(e) => merge({ dining: e.target.value as Choice['dining'] })}
                 >
-                  <option value="restaurant">{t('Dine in', 'रेस्टोरेंट में')}</option>
-                  <option value="pickup">{t('Takeaway', 'पैक कराएँ')}</option>
+                  <option value="restaurant">{t('Eat at the restaurant', 'रेस्टोरेंट में खाएँ')}</option>
+                  <option value="pickup">{t('Pick up my food', 'खुद लेकर जाएँ')}</option>
                   {eligible && (
                     <option value="room">{t('Deliver to my room', 'कमरे में पहुँचाएँ')}</option>
                   )}
@@ -823,7 +865,7 @@ export function ServiceBuilder({
           {meal && <MealGuide p={{ ...p, items: [line] }} h={h} demo={demo} offers={offers} />}
           <label>
             {meal
-              ? t('Dish or dietary preferences', 'व्यंजन या भोजन संबंधी पसंद')
+              ? t('What would you like to eat? Any foods to avoid?', 'क्या खाना है? क्या नहीं खाना है?')
               : guide
                 ? t('Places to visit & meeting point', 'दर्शनीय स्थल और मिलने की जगह')
                 : ride
@@ -840,7 +882,8 @@ export function ServiceBuilder({
             className="primary"
             disabled={!valid || (room && !!dates.start && !!dates.end && dates.end < dates.start)}
           >
-            {action || t('Save to cart', 'कार्ट में रखें')} · {cost ? money(cost) : t('Quote', 'दर पूछें')}
+            {action || t('Save to cart', 'कार्ट में रखें')} ·{' '}
+            {cost ? money(cost) : t('Price pending', 'कीमत बाकी है')}
             <ArrowRight size={18} />
           </button>
           {meal && current && (

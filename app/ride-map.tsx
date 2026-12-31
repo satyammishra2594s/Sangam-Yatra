@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import { useText } from './i18n'
 import { LocateFixed } from 'lucide-react'
 import { centres, type Point } from '../lib/ride'
 import type { City } from '../lib/model'
@@ -14,6 +15,7 @@ const symbols = {
   drop: '<path d="M6 21V3m0 1h13l-3 4 3 4H6"/>',
 }
 export function RideMap({ pins, city, h, onPick }: Props) {
+  const t = useText(h)
   const host = useRef<HTMLDivElement>(null)
   const pick = useRef(onPick)
   pick.current = onPick
@@ -126,14 +128,14 @@ export function RideMap({ pins, city, h, onPick }: Props) {
       <div
         className="rideMap"
         role="region"
-        aria-label={h ? 'सवारी का नक्शा' : 'Ride map'}
+        aria-label={t('Ride map', 'सवारी का नक्शा')}
         ref={host}
       />
       {pins.length > 0 && !onPick && (
         <button
           type="button"
           className="recenter"
-          aria-label={h ? 'नक्शा केंद्रित करें' : 'Recenter map'}
+          aria-label={t('Recenter map', 'नक्शा बीच में लाएँ')}
           onClick={() => {
             auto(true)
             if (engine)
@@ -149,12 +151,14 @@ export function RideMap({ pins, city, h, onPick }: Props) {
       {failed && (
         <div className="mapWarning">
           {onPick
-            ? h
-              ? 'नक्शा नहीं खुला। Google Maps या निर्देशांक इस्तेमाल करें।'
-              : 'Map unavailable. Use Google Maps or coordinates.'
-            : h
-              ? 'नक्शा लोड नहीं हुआ। नीचे स्थिति देखें।'
-              : 'Map tiles unavailable. Check the update below.'}
+            ? t(
+                'The map didn’t load. Try a Google Maps link or coordinates.',
+                'नक्शा नहीं खुला। Google Maps का लिंक या जगह के अंक डालें।',
+              )
+            : t(
+                'The map didn’t load. Check the ride update below.',
+                'नक्शा नहीं खुला। नीचे सवारी की खबर देखें।',
+              )}
         </div>
       )}
     </div>
